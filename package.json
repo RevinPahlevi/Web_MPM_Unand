@@ -2,13 +2,17 @@
   "name": "web-mpm-unand",
   "version": "1.0.0",
   "private": true,
-  "description": "Web MPM Universitas Andalas - Fullstack React.js, Express.js, dan PostgreSQL",
+  "description": "Web Profil Publik & Web Admin MPM KM Universitas Andalas (Development)",
   "scripts": {
     "dev": "concurrently -n \"API,WEB\" -c \"cyan,green\" \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
     "dev:backend": "npm run dev --prefix backend",
     "dev:frontend": "npm run dev --prefix frontend",
+    "db:migrate": "npm run db:migrate --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend",
+    "db:setup": "npm run db:setup --prefix backend",
+    "db:test": "npm run db:test --prefix backend",
     "build": "npm run build --prefix frontend",
-    "start:backend": "npm run start --prefix backend",
+    "lint": "npm run lint --prefix frontend",
     "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend"
   },
   "devDependencies": {

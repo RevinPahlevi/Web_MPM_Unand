@@ -9,6 +9,12 @@ node_modules/
 backend/.env
 frontend/.env
 
+# Local uploaded user files (keep directory structure)
+backend/uploads/images/*
+!backend/uploads/images/.gitkeep
+backend/uploads/documents/*
+!backend/uploads/documents/.gitkeep
+
 # Build outputs
 dist/
 build/

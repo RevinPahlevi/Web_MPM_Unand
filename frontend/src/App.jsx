@@ -1,89 +1,140 @@
-import { useEffect, useState } from 'react';
-import { getHealthStatus } from './services/api';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import ModulePlaceholderPage from './components/common/ModulePlaceholderPage';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { BerandaProvider } from './context/BerandaContext';
+import AdminLayout from './layouts/AdminLayout';
+import PublicLayout from './layouts/PublicLayout';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import KelolaAkunAdminPage from './pages/admin/KelolaAkunAdminPage';
+import KelolaBerandaPage from './pages/admin/KelolaBerandaPage';
+import HomePage from './pages/public/HomePage';
 
 function App() {
-  const [health, setHealth] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const checkHealth = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getHealthStatus();
-      setHealth(data);
-    } catch (err) {
-      setHealth(null);
-      setError(
-        err.response?.data?.message ||
-          'Tidak dapat terhubung ke server Express.js (pastikan backend berjalan di port 5000).'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    checkHealth();
-  }, []);
-
-  const dbConnected = health?.database?.status === 'connected';
-
   return (
-    <main className="container">
-      <header className="hero">
-        <span className="badge">Development Environment Ready</span>
-        <h1>Web MPM Universitas Andalas</h1>
-        <p className="subtitle">
-          Stack: <strong>React.js (Vite)</strong> +{' '}
-          <strong>Express.js</strong> + <strong>PostgreSQL</strong>
-        </p>
-      </header>
+    <AuthProvider>
+      <BerandaProvider>
+        <Routes>
+          {/* WEBSITE PROFIL PUBLIK */}
+          <Route element={<PublicLayout />}>
+            {/* FR-PUB-01 — Beranda (Anggota 1) */}
+            <Route path="/" element={<HomePage />} />
 
-      <section className="card">
-        <div className="card-header">
-          <h2>Status Koneksi Sistem</h2>
-          <button
-            type="button"
-            className="btn"
-            onClick={checkHealth}
-            disabled={loading}
+            {/* Placeholder Rute Modul Anggota 2 & Anggota 3 */}
+            <Route
+              path="/undang-undang"
+              element={
+                <ModulePlaceholderPage
+                  title="Undang-Undang & Produk Hukum"
+                  moduleCode="FR-PUB-02"
+                  owner="Anggota 2"
+                />
+              }
+            />
+            <Route
+              path="/berita"
+              element={
+                <ModulePlaceholderPage
+                  title="Berita & Warta Parlemen"
+                  moduleCode="FR-PUB-03"
+                  owner="Anggota 3"
+                />
+              }
+            />
+            <Route
+              path="/kepengurusan"
+              element={
+                <ModulePlaceholderPage
+                  title="Struktur Kepengurusan MPM KM UNAND"
+                  moduleCode="FR-PUB-04"
+                  owner="Anggota 2"
+                />
+              }
+            />
+            <Route
+              path="/aspirasi"
+              element={
+                <ModulePlaceholderPage
+                  title="Aspirasi & Masukan Mahasiswa"
+                  moduleCode="FR-PUB-05"
+                  owner="Anggota 3"
+                />
+              }
+            />
+          </Route>
+
+          {/* FR-ADM-01 — LOGIN WEB ADMIN */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+
+          {/* WEB ADMIN TERPROTEKSI LOGIN */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
           >
-            {loading ? 'Memeriksa...' : 'Muat Ulang'}
-          </button>
-        </div>
+            <Route index element={<Navigate to="/admin/beranda" replace />} />
 
-        {loading && <p className="muted">Memeriksa koneksi backend dan database...</p>}
+            {/* FR-ADM-02 — Kelola Beranda (Anggota 1) */}
+            <Route path="beranda" element={<KelolaBerandaPage />} />
 
-        {error && (
-          <div className="alert alert-error">
-            <strong>Backend Error:</strong> {error}
-          </div>
-        )}
+            {/* Pengelolaan Profil & Akun Admin (diakses dari tombol Profil Admin) */}
+            <Route path="akun" element={<KelolaAkunAdminPage />} />
 
-        {!loading && health && (
-          <div className="status-grid">
-            <div className="status-item">
-              <span className="label">Backend (Express.js)</span>
-              <span className="pill pill-ok">Online</span>
-              <small>{health.service}</small>
-            </div>
+            {/* Placeholder Rute Admin Modul Anggota 2 & Anggota 3 */}
+            <Route
+              path="undang-undang"
+              element={
+                <ModulePlaceholderPage
+                  isAdmin
+                  title="Kelola Undang-Undang"
+                  moduleCode="FR-ADM-03"
+                  owner="Anggota 2"
+                />
+              }
+            />
+            <Route
+              path="berita"
+              element={
+                <ModulePlaceholderPage
+                  isAdmin
+                  title="Kelola Berita"
+                  moduleCode="FR-ADM-04"
+                  owner="Anggota 3"
+                />
+              }
+            />
+            <Route
+              path="kepengurusan"
+              element={
+                <ModulePlaceholderPage
+                  isAdmin
+                  title="Kelola Kepengurusan"
+                  moduleCode="FR-ADM-05"
+                  owner="Anggota 2"
+                />
+              }
+            />
+            <Route
+              path="aspirasi"
+              element={
+                <ModulePlaceholderPage
+                  isAdmin
+                  title="Kelola Aspirasi & Masukan"
+                  moduleCode="FR-ADM-06"
+                  owner="Anggota 3"
+                />
+              }
+            />
+          </Route>
 
-            <div className="status-item">
-              <span className="label">Database (PostgreSQL)</span>
-              <span className={`pill ${dbConnected ? 'pill-ok' : 'pill-warn'}`}>
-                {dbConnected ? 'Connected' : 'Disconnected'}
-              </span>
-              <small>
-                {dbConnected
-                  ? `Database: ${health.database.name} (${health.database.serverTime})`
-                  : health.database?.error || 'Periksa konfigurasi backend/.env'}
-              </small>
-            </div>
-          </div>
-        )}
-      </section>
-    </main>
+          {/* Fallback jika rute tidak ditemukan */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BerandaProvider>
+    </AuthProvider>
   );
 }
 

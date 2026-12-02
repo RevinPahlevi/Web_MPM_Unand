@@ -1,74 +1,117 @@
-# Web MPM Universitas Andalas
+# Website Profil Publik & Web Admin MPM KM Universitas Andalas
 
-Lingkungan pengembangan full-stack dengan **React.js (Vite)**, **Express.js**, dan **PostgreSQL**.
+Proyek tahap **pengembangan lokal (development)** berdasarkan **BRD-MPM-UNAND-001 (Versi 1.1)**.
+
+## Tech Stack
+- **Frontend:** React.js + Vite + Tailwind CSS + React Router + Axios
+- **Backend:** Node.js + Express.js + PostgreSQL (`pg`)
+- **Keamanan Level Aplikasi:** `bcryptjs` (hash password), JWT di `HttpOnly` cookie, proteksi CSRF (Double-Submit Cookie), sanitasi input anti-XSS, parameterized query anti-SQL Injection, dan validasi tipe + ukuran + magic bytes file upload lokal (`multer`).
+
+---
 
 ## Struktur Folder
 
 ```text
 Web_MPM_Unand/
-├── backend/                # REST API (Express.js + PostgreSQL)
-│   ├── db/init.sql         # Skrip inisialisasi skema awal PostgreSQL
+├── backend/
 │   ├── src/
-│   │   ├── config/         # Konfigurasi env & connection pool PostgreSQL
-│   │   ├── middlewares/    # Error handler & 404 handler
-│   │   ├── routes/         # Definisi route API (/api/health, dll.)
-│   │   ├── scripts/        # Skrip utilitas (testDb.js)
-│   │   ├── app.js          # Konfigurasi Express app
-│   │   └── server.js       # Entry point server
+│   │   ├── config/             # env.js & pool koneksi PostgreSQL (db.js)
+│   │   ├── controllers/        # auth.controller.js, beranda.controller.js
+│   │   ├── db/
+│   │   │   ├── migrations/     # 001_initial_schema.sql (6 tabel BRD)
+│   │   │   ├── migrate.js      # Runner migrasi otomatis
+│   │   │   └── seed.js         # Seeder 1 akun Admin default & 1 data Beranda
+│   │   ├── middlewares/        # authMiddleware, csrfMiddleware, sanitizeMiddleware, uploadMiddleware, errorHandler
+│   │   ├── routes/             # auth.routes, public.routes, admin.routes, health.routes
+│   │   ├── scripts/            # testDb.js
+│   │   ├── utils/              # password.js, jwt.js, sanitize.js
+│   │   ├── app.js
+│   │   └── server.js
+│   ├── uploads/
+│   │   ├── images/             # Penyimpanan lokal gambar (JPG/PNG/WebP)
+│   │   └── documents/          # Penyimpanan lokal dokumen PDF (Undang-Undang)
 │   ├── .env.example
 │   └── package.json
-├── frontend/               # SPA Frontend (React.js + Vite)
+├── frontend/
 │   ├── src/
-│   │   ├── services/api.js # Axios instance (/api)
+│   │   ├── components/common/  # NotificationBanner, ConfirmDeleteModal, ProtectedRoute, ModulePlaceholderPage
+│   │   ├── context/            # AuthContext, BerandaContext
+│   │   ├── layouts/            # PublicLayout (5 menu), AdminLayout (5 menu)
+│   │   ├── pages/
+│   │   │   ├── public/         # HomePage (FR-PUB-01)
+│   │   │   └── admin/          # AdminLoginPage (FR-ADM-01), KelolaBerandaPage (FR-ADM-02)
+│   │   ├── services/           # api.js, authService.js, berandaService.js
+│   │   ├── utils/              # berandaParser.js
 │   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── vite.config.js      # Proxy /api -> http://localhost:5000
+│   │   └── index.css
 │   ├── .env.example
 │   └── package.json
-├── docker-compose.yml      # Opsional: container PostgreSQL 17
-└── package.json            # Skrip root untuk menjalankan backend & frontend bersamaan
+└── package.json
 ```
 
-## Prasyarat
+---
 
-- **Node.js** v20+ (terpasang: v22.15.0)
-- **PostgreSQL** 17 (service lokal `postgresql-x64-17`) atau **Docker Desktop**
+## Panduan Menjalankan di Lokal (Untuk Seluruh Anggota Tim)
 
-## Konfigurasi Database PostgreSQL
+### 1. Prasyarat
+- **Node.js** v20+
+- **PostgreSQL** aktif di lokal (port default `5432`)
 
-1. Pastikan database `web_mpm_unand` sudah dibuat di PostgreSQL lokal:
-   ```sql
-   CREATE DATABASE web_mpm_unand;
-   ```
-   *(Atau jalankan `docker compose up -d` jika menggunakan Docker.)*
+### 2. Instalasi Dependensi
+Dari folder root proyek:
+```powershell
+npm run install:all
+```
 
-2. Sesuaikan kredensial PostgreSQL di `backend/.env` (terutama `PGUSER`, `PGPASSWORD`, dan `PGDATABASE`).
+### 3. Konfigurasi Environment Lokal
+Salin file `.env.example` menjadi `.env` jika belum ada:
+- `backend/.env.example` -> `backend/.env`
+- `frontend/.env.example` -> `frontend/.env`
 
-3. (Opsional) Jalankan skema awal:
-   ```powershell
-   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -d web_mpm_unand -f backend\db\init.sql
-   ```
+Sesuaikan kredensial PostgreSQL lokal pada `backend/.env` (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`), lalu buat database `web_mpm_unand` di PostgreSQL lokal:
+```sql
+CREATE DATABASE web_mpm_unand;
+```
 
-4. Uji koneksi database:
-   ```powershell
-   npm run db:test --prefix backend
-   ```
+### 4. Jalankan Migrasi 6 Tabel & Seeder Awal
+```powershell
+npm run db:setup
+```
+Perintah di atas menjalankan `db:migrate` (membuat 6 tabel: `admin`, `beranda`, `undang_undang`, `berita`, `kepengurusan`, `aspirasi`) dilanjutkan `db:seed`.
 
-## Menjalankan Lingkungan Pengembangan
+**Akun Admin Default (Seeder Lokal):**
+- **Username/Email:** `admin@mpm.unand.ac.id`
+- **Password:** `AdminMPM2025!`
+*(Dapat diubah melalui variabel `SEED_ADMIN_*` di `backend/.env` sebelum menjalankan seeder.)*
 
-Jalankan frontend dan backend secara bersamaan dari root proyek:
-
+### 5. Jalankan Server Pengembangan
 ```powershell
 npm run dev
 ```
+- **Website Profil Publik:** `http://localhost:5173`
+- **Login Web Admin:** `http://localhost:5173/admin/login`
+- **Backend API:** `http://localhost:5000`
+- **Health Check:** `http://localhost:5000/api/health`
 
-- **Frontend (React + Vite):** `http://localhost:5173`
-- **Backend (Express.js):** `http://localhost:5000`
-- **Health Check API:** `http://localhost:5000/api/health`
+---
 
-Atau jalankan secara terpisah:
+## Panduan Kolaborasi untuk Anggota 2 & Anggota 3
 
-```powershell
-npm run dev:backend
-npm run dev:frontend
-```
+Seluruh utilitas inti sudah siap dipakai tanpa mengubah kode Anggota 1:
+
+### Backend (`backend/src/`)
+- **Proteksi Endpoint Admin:** Seluruh rute yang dipasang di `src/routes/admin.routes.js` otomatis dilindungi `authMiddleware` (JWT) dan `csrfProtection`.
+- **Upload File Lokal (`src/middlewares/uploadMiddleware.js`):**
+  - Gambar (JPG/PNG/WebP, maks. 5 MB): `uploadImage('nama_field')` -> hasil path tersimpan di `req.file.publicUrl` (`/uploads/images/...`).
+  - Dokumen PDF (maks. 10 MB, untuk Undang-Undang): `uploadPdf('file')` -> hasil path tersimpan di `req.file.publicUrl` (`/uploads/documents/...`).
+  - Hapus file lama saat update/delete: `await deleteLocalFile(fileUrl)`.
+- **Anti-XSS & Anti-SQL Injection:** Seluruh request JSON/query disanitasi oleh `sanitizeRequest`. Untuk multipart form-data, pasang `sanitizeRequest` setelah middleware upload. Selalu gunakan parameterized query (`query('SELECT ... WHERE id = $1', [id])`).
+
+### Frontend (`frontend/src/`)
+- **API Client (`src/services/api.js`):** Sudah mengirim cookie sesi (`withCredentials: true`) dan menyisipkan header `X-CSRF-Token` secara otomatis untuk `POST`/`PUT`/`PATCH`/`DELETE`.
+- **Komponen UI Reusable:**
+  - `src/components/common/NotificationBanner.jsx` — Notifikasi sukses/error/warning Bahasa Indonesia.
+  - `src/components/common/ConfirmDeleteModal.jsx` — Modal Konfirmasi Hapus standar.
+- **Rute Placeholder (`src/App.jsx`):**
+  - Anggota 2: ganti placeholder `/undang-undang`, `/kepengurusan`, `/admin/undang-undang`, `/admin/kepengurusan`.
+  - Anggota 3: ganti placeholder `/berita`, `/aspirasi`, `/admin/berita`, `/admin/aspirasi`.

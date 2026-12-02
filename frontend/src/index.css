@@ -1,148 +1,228 @@
-:root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  color: #0f172a;
-  background-color: #f8fafc;
-  line-height: 1.5;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
 }
 
-* {
-  box-sizing: border-box;
+/* Keyframe Slide-Up Fade & Ambient Animations (sesuai desain Beranda MPM KM UNAND) */
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
+@keyframes pulseGlow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
 }
 
-.container {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+@keyframes floatParticle {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(6deg);
+  }
 }
 
-.hero {
-  margin-bottom: 2rem;
+.reveal-card {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+  will-change: opacity, transform;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  background-color: #dcfce7;
-  color: #166534;
-  font-size: 0.85rem;
-  font-weight: 600;
+.reveal-card.revealed {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.hero h1 {
-  margin: 0.75rem 0 0.5rem;
-  font-size: 2rem;
-  letter-spacing: -0.02em;
+.hero-stagger-1 {
+  animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.subtitle {
-  margin: 0;
-  color: #475569;
+.hero-stagger-2 {
+  animation: slideUpFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+  opacity: 0;
 }
 
-.card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+.interactive-card {
+  box-shadow:
+    0 6px 20px -4px rgba(0, 108, 78, 0.14),
+    0 2px 6px -2px rgba(6, 78, 59, 0.08);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s ease,
+    border-color 0.3s ease;
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+.interactive-card:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    0 22px 36px -8px rgba(0, 108, 78, 0.28),
+    0 10px 18px -6px rgba(16, 185, 129, 0.2);
 }
 
-.card-header h2 {
-  margin: 0;
-  font-size: 1.15rem;
+.bg-grid-pattern {
+  background-size: 36px 36px;
+  background-image:
+    linear-gradient(to right, rgba(0, 53, 39, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 53, 39, 0.05) 1px, transparent 1px);
 }
 
-.btn {
-  padding: 0.5rem 1rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #0f172a;
-  font-weight: 500;
-  cursor: pointer;
+.bg-grid-pattern-dark {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
 }
 
-.btn:hover:not(:disabled) {
-  background: #f1f5f9;
+.login-bg-dots {
+  background-color: #f1f5f9;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.green-glow {
+  background: linear-gradient(145deg, #0b5139 0%, #063827 60%, #032419 100%);
 }
 
-.muted {
-  color: #64748b;
-  margin: 0;
+/* Animasi perpindahan halaman saat navigasi antar menu */
+@keyframes routePageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.alert {
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  font-size: 0.95rem;
+.route-page-enter {
+  animation: routePageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.alert-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+@keyframes navRouteBar {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 1;
+  }
+  65% {
+    transform: scaleX(1);
+    transform-origin: left;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: right;
+    opacity: 0;
+  }
 }
 
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1rem;
+.nav-route-bar {
+  animation: navRouteBar 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.status-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1rem;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+/* Netralkan warna biru autofill browser pada input login */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a;
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  transition: background-color 9999s ease-in-out 0s;
 }
 
-.label {
-  font-weight: 600;
-  font-size: 0.95rem;
+/* Animasi halaman login modern */
+@keyframes loginCardIn {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.status-item small {
-  color: #475569;
-  word-break: break-word;
+.login-card-in {
+  animation: loginCardIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.pill {
-  align-self: flex-start;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
+@keyframes slowZoom {
+  0% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1.14);
+  }
 }
 
-.pill-ok {
-  background: #dcfce7;
-  color: #166534;
+.bg-slow-zoom {
+  animation: slowZoom 24s ease-in-out infinite alternate;
 }
 
-.pill-warn {
-  background: #fef3c7;
-  color: #92400e;
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+}
+
+.btn-shimmer:hover::after {
+  animation: shimmerSweep 0.9s ease-out;
+}
+
+/* Transisi kartu admin halus tanpa hambatan saat scroll */
+.admin-card-smooth {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease,
+    border-color 0.25s ease;
+}
+
+.admin-card-smooth:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -14px rgba(0, 53, 39, 0.13);
+  border-color: rgba(16, 185, 129, 0.28);
 }
