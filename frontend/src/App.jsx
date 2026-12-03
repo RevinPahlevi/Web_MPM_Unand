@@ -8,7 +8,12 @@ import PublicLayout from './layouts/PublicLayout';
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import KelolaAkunAdminPage from './pages/admin/KelolaAkunAdminPage';
 import KelolaBerandaPage from './pages/admin/KelolaBerandaPage';
+import KelolaKepengurusanPage from './pages/admin/KelolaKepengurusanPage';
+import KelolaUndangUndangPage from './pages/admin/KelolaUndangUndangPage';
+import KelolaUnitPage from './pages/admin/KelolaUnitPage';
 import HomePage from './pages/public/HomePage';
+import KepengurusanPage from './pages/public/KepengurusanPage';
+import UndangUndangPage from './pages/public/UndangUndangPage';
 
 function App() {
   return (
@@ -20,17 +25,13 @@ function App() {
             {/* FR-PUB-01 — Beranda (Anggota 1) */}
             <Route path="/" element={<HomePage />} />
 
-            {/* Placeholder Rute Modul Anggota 2 & Anggota 3 */}
-            <Route
-              path="/undang-undang"
-              element={
-                <ModulePlaceholderPage
-                  title="Undang-Undang & Produk Hukum"
-                  moduleCode="FR-PUB-02"
-                  owner="Anggota 2"
-                />
-              }
-            />
+            {/* FR-PUB-02 — Undang-Undang (Anggota 2) */}
+            <Route path="/undang-undang" element={<UndangUndangPage />} />
+
+            {/* FR-PUB-04 — Kepengurusan (Anggota 2) */}
+            <Route path="/kepengurusan" element={<KepengurusanPage />} />
+
+            {/* Placeholder Rute Modul Anggota 3 */}
             <Route
               path="/berita"
               element={
@@ -38,16 +39,6 @@ function App() {
                   title="Berita & Warta Parlemen"
                   moduleCode="FR-PUB-03"
                   owner="Anggota 3"
-                />
-              }
-            />
-            <Route
-              path="/kepengurusan"
-              element={
-                <ModulePlaceholderPage
-                  title="Struktur Kepengurusan MPM KM UNAND"
-                  moduleCode="FR-PUB-04"
-                  owner="Anggota 2"
                 />
               }
             />
@@ -83,18 +74,14 @@ function App() {
             {/* Pengelolaan Profil & Akun Admin (diakses dari tombol Profil Admin) */}
             <Route path="akun" element={<KelolaAkunAdminPage />} />
 
-            {/* Placeholder Rute Admin Modul Anggota 2 & Anggota 3 */}
-            <Route
-              path="undang-undang"
-              element={
-                <ModulePlaceholderPage
-                  isAdmin
-                  title="Kelola Undang-Undang"
-                  moduleCode="FR-ADM-03"
-                  owner="Anggota 2"
-                />
-              }
-            />
+            {/* FR-ADM-03 — Kelola Undang-Undang (Anggota 2) */}
+            <Route path="undang-undang" element={<KelolaUndangUndangPage />} />
+
+            {/* FR-ADM-05 — Kelola Kepengurusan (Anggota 2) */}
+            <Route path="kepengurusan" element={<KelolaKepengurusanPage />} />
+            <Route path="kepengurusan/unit" element={<KelolaUnitPage />} />
+
+            {/* Placeholder Rute Admin Modul Anggota 3 */}
             <Route
               path="berita"
               element={
@@ -103,17 +90,6 @@ function App() {
                   title="Kelola Berita"
                   moduleCode="FR-ADM-04"
                   owner="Anggota 3"
-                />
-              }
-            />
-            <Route
-              path="kepengurusan"
-              element={
-                <ModulePlaceholderPage
-                  isAdmin
-                  title="Kelola Kepengurusan"
-                  moduleCode="FR-ADM-05"
-                  owner="Anggota 2"
                 />
               }
             />

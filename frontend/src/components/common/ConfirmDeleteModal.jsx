@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * Komponen Modal Konfirmasi Hapus standar (reusable untuk Anggota 1, 2, dan 3).
@@ -27,9 +28,10 @@ export default function ConfirmDeleteModal({
 
   if (!isOpen) return null;
 
-  return (
+  // Portal ke document.body agar overlay tidak terkurung elemen induk ber-transform
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-delete-title"
@@ -94,6 +96,7 @@ export default function ConfirmDeleteModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

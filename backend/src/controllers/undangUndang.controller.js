@@ -1,0 +1,235 @@
+import { query } from '../config/db.js';
+import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
+
+// FR-PUB-02 & FR-ADM-03 — Undang-Undang / Produk Hukum MPM KM UNAND (Anggota 2)
+
+const SELECT_COLUMNS =
+  'id, judul, nomor_peraturan, tahun, deskripsi, file_url, created_at';
+
+function parseId(rawId) {
+  const id = Number(rawId);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function validatePayload(body) {
+  const { judul, nomor_peraturan, tahun, deskripsi } = body || {};
+  const errors = [];
+
+  const judulStr = String(judul ?? '').trim();
+  const nomorStr = String(nomor_peraturan ?? '').trim();
+  const deskripsiStr = String(deskripsi ?? '').trim();
+  const tahunNum = Number(tahun);
+
+  if (!judulStr) errors.push('Judul undang-undang wajib diisi.');
+  else if (judulStr.length > 255) errors.push('Judul maksimal 255 karakter.');
+
+  if (!nomorStr) errors.push('Nomor peraturan wajib diisi.');
+  else if (nomorStr.length > 120) errors.push('Nomor peraturan maksimal 120 karakter.');
+
+  if (!Number.isInteger(tahunNum) || tahunNum < 1950 || tahunNum > 2100) {
+    errors.push('Tahun harus berupa angka antara 1950 dan 2100.');
+  }
+
+  if (!deskripsiStr) errors.push('Deskripsi wajib diisi.');
+
+  return {
+    errors,
+    values: {
+      judul: judulStr,
+      nomor_peraturan: nomorStr,
+      tahun: tahunNum,
+      deskripsi: deskripsiStr,
+    },
+  };
+}
+
+async function findById(id) {
+  const { rows } = await query(
+    `SELECT ${SELECT_COLUMNS} FROM undang_undang WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+/**
+ * GET daftar undang-undang dengan pencarian (q) dan filter tahun opsional.
+ * Dipakai bersama oleh rute publik dan admin.
+ */
+export async function listUndangUndang(req, res, next) {
+  try {
+    const conditions = [];
+    const params = [];
+
+    const q = String(req.query.q ?? '').trim();
+    if (q) {
+      params.push(`%${q}%`);
+      conditions.push(
+        `(judul ILIKE $${params.length} OR nomor_peraturan ILIKE $${params.length} OR deskripsi ILIKE $${params.length})`
+      );
+    }
+
+    const tahun = Number(req.query.tahun);
+    if (req.query.tahun && Number.isInteger(tahun)) {
+      params.push(tahun);
+      conditions.push(`tahun = $${params.length}`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [{ rows }, { rows: tahunRows }] = await Promise.all([
+      query(
+        `SELECT ${SELECT_COLUMNS} FROM undang_undang ${where}
+         ORDER BY tahun DESC, created_at DESC, id DESC`,
+        params
+      ),
+      query('SELECT DISTINCT tahun FROM undang_undang ORDER BY tahun DESC'),
+    ]);
+
+    return res.status(200).json({
+      status: 'ok',
+      data: rows,
+      meta: {
+        total: rows.length,
+        tahunTersedia: tahunRows.map((r) => r.tahun),
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getUndangUndangById(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ status: 'error', message: 'ID tidak valid.' });
+    }
+
+    const item = await findById(id);
+    if (!item) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Undang-undang tidak ditemukan.',
+      });
+    }
+
+    return res.status(200).json({ status: 'ok', data: item });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function createUndangUndang(req, res, next) {
+  try {
+    const { errors, values } = validatePayload(req.body);
+    if (!req.file?.publicUrl) {
+      errors.push('Dokumen PDF undang-undang wajib diunggah.');
+    }
+
+    if (errors.length > 0) {
+      if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+      return res.status(400).json({ status: 'error', message: errors[0], errors });
+    }
+
+    const { rows } = await query(
+      `INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING ${SELECT_COLUMNS}`,
+      [values.judul, values.nomor_peraturan, values.tahun, values.deskripsi, req.file.publicUrl]
+    );
+
+    return res.status(201).json({
+      status: 'ok',
+      message: 'Undang-undang berhasil ditambahkan.',
+      data: rows[0],
+    });
+  } catch (err) {
+    if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+    return next(err);
+  }
+}
+
+export async function updateUndangUndang(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+      return res.status(400).json({ status: 'error', message: 'ID tidak valid.' });
+    }
+
+    const existing = await findById(id);
+    if (!existing) {
+      if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+      return res.status(404).json({
+        status: 'error',
+        message: 'Undang-undang tidak ditemukan.',
+      });
+    }
+
+    const { errors, values } = validatePayload(req.body);
+    if (errors.length > 0) {
+      if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+      return res.status(400).json({ status: 'error', message: errors[0], errors });
+    }
+
+    const newFileUrl = req.file?.publicUrl || null;
+
+    const { rows } = await query(
+      `UPDATE undang_undang
+       SET judul = $1, nomor_peraturan = $2, tahun = $3, deskripsi = $4, file_url = $5
+       WHERE id = $6
+       RETURNING ${SELECT_COLUMNS}`,
+      [
+        values.judul,
+        values.nomor_peraturan,
+        values.tahun,
+        values.deskripsi,
+        newFileUrl || existing.file_url,
+        id,
+      ]
+    );
+
+    if (newFileUrl && existing.file_url && existing.file_url !== newFileUrl) {
+      await deleteLocalFile(existing.file_url);
+    }
+
+    return res.status(200).json({
+      status: 'ok',
+      message: 'Perubahan undang-undang berhasil disimpan.',
+      data: rows[0],
+    });
+  } catch (err) {
+    if (req.file?.publicUrl) await deleteLocalFile(req.file.publicUrl);
+    return next(err);
+  }
+}
+
+export async function deleteUndangUndang(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ status: 'error', message: 'ID tidak valid.' });
+    }
+
+    const { rows } = await query(
+      'DELETE FROM undang_undang WHERE id = $1 RETURNING file_url',
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Undang-undang tidak ditemukan.',
+      });
+    }
+
+    await deleteLocalFile(rows[0].file_url);
+
+    return res.status(200).json({
+      status: 'ok',
+      message: 'Undang-undang berhasil dihapus.',
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

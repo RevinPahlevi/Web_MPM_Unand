@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import env from '../config/env.js';
 import { pool } from '../config/db.js';
 import { hashPassword } from '../utils/password.js';
@@ -23,6 +26,99 @@ const DEFAULT_BERANDA = {
     'Telepon: +62 812-6789-0123',
   ].join('\n'),
 };
+
+// Data awal Undang-Undang KM UNAND (dokumen asli, Anggota 2).
+// File PDF disimpan di src/db/seed-files/undang-undang dan disalin ke folder uploads saat seeding.
+const SEED_FILES_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'seed-files',
+  'undang-undang'
+);
+
+const DEFAULT_UNDANG_UNDANG = [
+  {
+    judul: 'Undang-Undang Dasar Keluarga Mahasiswa Universitas Andalas',
+    nomor_peraturan: 'UUD KM UNAND',
+    tahun: 1998,
+    deskripsi:
+      'Konstitusi tertinggi Keluarga Mahasiswa Universitas Andalas (beserta perubahan pertama hingga kedelapan) yang mengatur bentuk dan kedaulatan, wilayah, kedudukan MPM, BEM, DPM, DPF, negara bagian, warga negara, Pemilihan Umum Raya, keuangan, serta tata cara perubahan UUD.',
+    file: 'uud-km-unand.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Perubahan Kedua atas UU Nomor 2 Tahun 2017 tentang MPM, DPM, dan DPF',
+    nomor_peraturan: 'UU No. 02 Tahun 2019',
+    tahun: 2019,
+    deskripsi:
+      'Mengatur susunan, kedudukan, wewenang, tugas, hak dan kewajiban anggota, alat kelengkapan, persidangan, serta mekanisme aspirasi Majelis Permusyawaratan Mahasiswa, Dewan Perwakilan Mahasiswa, dan Dewan Perwakilan Fakultas KM UNAND.',
+    file: 'uu-02-2019-mpm-dpm-dpf.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Kewarganegaraan KM UNAND',
+    nomor_peraturan: 'UU No. 03 Tahun 2019',
+    tahun: 2019,
+    deskripsi:
+      'Mengatur siapa yang menjadi warga negara KM UNAND, syarat memperoleh kewarganegaraan, hak dan kewajiban warga negara, serta ketentuan kehilangan kewarganegaraan KM UNAND.',
+    file: 'uu-03-2019-kewarganegaraan.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Perubahan Pertama atas UU Nomor 03 Tahun 2016 tentang Kementerian Negara dan Biro',
+    nomor_peraturan: 'UU No. 04 Tahun 2019',
+    tahun: 2019,
+    deskripsi:
+      'Mengatur kedudukan, urusan pemerintahan, tugas, fungsi, susunan organisasi, pembentukan, pengubahan, dan pembubaran kementerian serta biro, termasuk pengangkatan dan pemberhentian menteri BEM KM UNAND.',
+    file: 'uu-04-2019-kementerian-negara-dan-biro.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Perubahan Pertama atas UU Nomor 01 Tahun 2017 tentang Kepresidenan',
+    nomor_peraturan: 'UU No. 05 Tahun 2019',
+    tahun: 2019,
+    deskripsi:
+      'Mengatur kedudukan, syarat, tugas dan wewenang Presiden Mahasiswa, Wakil Presiden Mahasiswa, Sekretaris Negara, dan Sekretaris Kabinet KM UNAND, hubungan kerja dengan lembaga lain, serta hak, kewajiban, larangan, dan mekanisme peringatan.',
+    file: 'uu-05-2019-kepresidenan.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Perubahan Ketiga atas UU Nomor 01 Tahun 2019 tentang Pemilihan Umum Raya KM UNAND',
+    nomor_peraturan: 'UU No. 01 Tahun 2020',
+    tahun: 2020,
+    deskripsi:
+      'Mengatur asas, peserta, hak memilih, penyelenggara (BPU, PPU, Bawaslu), daerah pemilihan, kampanye, pemungutan dan penghitungan suara, penetapan hasil, keuangan, serta penyelesaian sengketa Pemilihan Umum Raya (PEMIRA) KM UNAND.',
+    file: 'uu-01-2020-pemira.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Negara Bagian Keluarga Mahasiswa Universitas Andalas',
+    nomor_peraturan: 'UU No. 1 Tahun 2021',
+    tahun: 2021,
+    deskripsi:
+      'Mengatur pembagian wilayah, penyelenggaraan pemerintahan negara bagian (fakultas), DPM Fakultas, Gubernur/Ketua BEM Negara Bagian, otonomi khusus, serta alur aspirasi dari negara bagian.',
+    file: 'uu-01-2021-negara-bagian.pdf',
+  },
+  {
+    judul: 'Undang-Undang tentang Pembentukan Peraturan Perundang-undangan',
+    nomor_peraturan: 'UU No. 1 Tahun 2023',
+    tahun: 2023,
+    deskripsi:
+      'Mengatur asas, jenis dan hierarki, perencanaan (Prolegnand), penyusunan, pembahasan, pengesahan, pengundangan, penyebarluasan peraturan perundang-undangan KM UNAND, serta partisipasi mahasiswa. Mencabut UU Nomor 1 Tahun 2016.',
+    file: 'uu-01-2023-pembentukan-peraturan.pdf',
+  },
+];
+
+// Data contoh kepengurusan mengikuti struktur resmi MPM KM UNAND
+// (nama masih placeholder; ganti dengan data pengurus periode aktif melalui Web Admin)
+const DEFAULT_KEPENGURUSAN = [
+  { nama_lengkap: 'Nama Ketua MPM', jabatan: 'Ketua', divisi_komisi: 'MPM KM UNAND' },
+  { nama_lengkap: 'Nama Wakil Ketua I MPM', jabatan: 'Wakil Ketua', divisi_komisi: 'MPM KM UNAND' },
+  { nama_lengkap: 'Nama Wakil Ketua II MPM', jabatan: 'Wakil Ketua', divisi_komisi: 'MPM KM UNAND' },
+  { nama_lengkap: 'Nama Ketua DPM', jabatan: 'Ketua', divisi_komisi: 'DPM KM UNAND' },
+  { nama_lengkap: 'Nama Wakil Ketua DPM', jabatan: 'Wakil Ketua', divisi_komisi: 'DPM KM UNAND' },
+  { nama_lengkap: 'Nama Ketua Komisi 1 DPM', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 1 DPM KM UNAND' },
+  { nama_lengkap: 'Nama Ketua Komisi 2 DPM', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 2 DPM KM UNAND' },
+  { nama_lengkap: 'Nama Ketua Komisi 3 DPM', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 3 DPM KM UNAND' },
+  { nama_lengkap: 'Nama Ketua DPF', jabatan: 'Ketua', divisi_komisi: 'DPF KM UNAND' },
+  { nama_lengkap: 'Nama Ketua Komisi 1 DPF', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 1 DPF KM UNAND' },
+  { nama_lengkap: 'Nama Ketua Komisi 2 DPF', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 2 DPF KM UNAND' },
+  { nama_lengkap: 'Nama Kepala Biro URT', jabatan: 'Kepala Biro', divisi_komisi: 'Biro URT' },
+  { nama_lengkap: 'Nama Kepala Biro Infokom', jabatan: 'Kepala Biro', divisi_komisi: 'Biro Infokom' },
+];
 
 async function seed() {
   const client = await pool.connect();
@@ -75,6 +171,56 @@ async function seed() {
       console.log('[Seeder] Data awal Beranda MPM KM UNAND berhasil dibuat.');
     } else {
       console.log('[Seeder] Data Beranda sudah ada, dilewati.');
+    }
+
+    // 3. Seeder data awal Undang-Undang KM UNAND (hanya jika tabel kosong)
+    const { rows: existingUu } = await client.query(
+      'SELECT id FROM undang_undang LIMIT 1'
+    );
+
+    if (existingUu.length === 0) {
+      const docsDir = path.join(env.upload.rootDir, 'documents');
+      await fs.mkdir(docsDir, { recursive: true });
+
+      for (const uu of DEFAULT_UNDANG_UNDANG) {
+        const filename = uu.file;
+        await fs.copyFile(
+          path.join(SEED_FILES_DIR, filename),
+          path.join(docsDir, filename)
+        );
+        await client.query(
+          `
+          INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url)
+          VALUES ($1, $2, $3, $4, $5)
+          `,
+          [uu.judul, uu.nomor_peraturan, uu.tahun, uu.deskripsi, `/uploads/documents/${filename}`]
+        );
+      }
+      console.log(`[Seeder] Data awal Undang-Undang KM UNAND berhasil dibuat (${DEFAULT_UNDANG_UNDANG.length} dokumen).`);
+    } else {
+      console.log('[Seeder] Data Undang-Undang sudah ada, dilewati.');
+    }
+
+    // 4. Seeder data contoh Kepengurusan (hanya jika tabel kosong)
+    const { rows: existingPengurus } = await client.query(
+      'SELECT id FROM kepengurusan LIMIT 1'
+    );
+
+    if (existingPengurus.length === 0) {
+      for (const p of DEFAULT_KEPENGURUSAN) {
+        await client.query(
+          `
+          INSERT INTO kepengurusan (nama_lengkap, jabatan, divisi_komisi, unit_id, foto_url)
+          SELECT $1, $2, u.nama, u.id, ''
+          FROM unit_kepengurusan u
+          WHERE LOWER(u.nama) = LOWER($3)
+          `,
+          [p.nama_lengkap, p.jabatan, p.divisi_komisi]
+        );
+      }
+      console.log('[Seeder] Data contoh Kepengurusan berhasil dibuat.');
+    } else {
+      console.log('[Seeder] Data Kepengurusan sudah ada, dilewati.');
     }
 
     await client.query('COMMIT');
