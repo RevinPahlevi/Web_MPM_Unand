@@ -11,8 +11,8 @@ const ADMIN_NAV_ITEMS = [
     icon: 'dashboard_customize',
   },
   {
-    label: 'Kelola Undang-Undang',
-    subtitle: 'Produk Hukum & Dokumen PDF',
+    label: 'Kelola Produk Hukum',
+    subtitle: 'UUD, UU, TAP & Keputusan',
     to: '/admin/undang-undang',
     icon: 'gavel',
   },

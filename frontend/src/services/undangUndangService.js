@@ -8,6 +8,7 @@ function buildFormData(payload) {
   formData.append('nomor_peraturan', payload.nomor_peraturan);
   formData.append('tahun', String(payload.tahun));
   formData.append('deskripsi', payload.deskripsi);
+  formData.append('kategori_id', String(payload.kategori_id ?? ''));
   if (payload.file instanceof File) {
     formData.append('file', payload.file);
   }
@@ -42,4 +43,46 @@ export async function updateUndangUndang(id, payload) {
 export async function deleteUndangUndang(id) {
   const { data } = await api.delete(`/admin/undang-undang/${id}`);
   return data;
+}
+
+// ---- Kategori produk hukum ----
+
+export async function getPublicKategori() {
+  const { data } = await api.get('/public/kategori-produk-hukum');
+  return data?.data || [];
+}
+
+export async function getAdminKategori() {
+  const { data } = await api.get('/admin/kategori-produk-hukum');
+  return data?.data || [];
+}
+
+export async function createKategori(payload) {
+  const { data } = await api.post('/admin/kategori-produk-hukum', payload);
+  return data;
+}
+
+export async function updateKategori(id, payload) {
+  const { data } = await api.put(`/admin/kategori-produk-hukum/${id}`, payload);
+  return data;
+}
+
+export async function deleteKategori(id) {
+  const { data } = await api.delete(`/admin/kategori-produk-hukum/${id}`);
+  return data;
+}
+
+/**
+ * Mencocokkan jenis dokumen hasil pembacaan PDF dengan kategori yang tersedia.
+ * @param {'UUD'|'UU'|'TAP'|'KEPUTUSAN'|''} jenis
+ */
+export function tebakKategori(jenis, kategoriList = []) {
+  const pola = {
+    UUD: /\b(uud|uu)\b|undang/i,
+    UU: /\b(uud|uu)\b|undang/i,
+    TAP: /\btap\b|ketetapan/i,
+    KEPUTUSAN: /keputusan/i,
+  }[jenis];
+  if (!pola) return null;
+  return kategoriList.find((k) => pola.test(k.nama) && !/dicabut/i.test(k.nama)) || null;
 }

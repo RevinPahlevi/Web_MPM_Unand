@@ -6,7 +6,7 @@ import { parseKontak } from '../utils/berandaParser';
 
 const PUBLIC_NAV_ITEMS = [
   { label: 'Beranda', to: '/', end: true },
-  { label: 'Undang-Undang', to: '/undang-undang' },
+  { label: 'Produk Hukum', to: '/undang-undang' },
   { label: 'Berita', to: '/berita' },
   { label: 'Kepengurusan', to: '/kepengurusan' },
   { label: 'Aspirasi', to: '/aspirasi' },

@@ -190,8 +190,9 @@ async function seed() {
         );
         await client.query(
           `
-          INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url)
-          VALUES ($1, $2, $3, $4, $5)
+          INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url, kategori_id)
+          VALUES ($1, $2, $3, $4, $5,
+            (SELECT id FROM kategori_produk_hukum WHERE nama = 'UUD & UU KM UNAND'))
           `,
           [uu.judul, uu.nomor_peraturan, uu.tahun, uu.deskripsi, `/uploads/documents/${filename}`]
         );

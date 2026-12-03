@@ -5,6 +5,7 @@ import {
   listUndangUndang,
 } from '../controllers/undangUndang.controller.js';
 import { listKepengurusan } from '../controllers/kepengurusan.controller.js';
+import { listKategori } from '../controllers/kategoriProdukHukum.controller.js';
 import { listUnits } from '../controllers/unitKepengurusan.controller.js';
 
 const router = Router();
@@ -15,6 +16,7 @@ router.get('/beranda', getPublicBeranda);
 // FR-PUB-02 — Undang-Undang (Anggota 2)
 router.get('/undang-undang', listUndangUndang);
 router.get('/undang-undang/:id', getUndangUndangById);
+router.get('/kategori-produk-hukum', listKategori);
 
 // FR-PUB-04 — Kepengurusan (Anggota 2)
 router.get('/kepengurusan', listKepengurusan);

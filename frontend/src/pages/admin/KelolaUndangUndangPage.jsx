@@ -5,11 +5,15 @@ import FormModal, {
   FieldLabel,
 } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
+import PdfViewerModal from '../../components/common/PdfViewerModal';
+import KelolaKategoriModal from '../../components/admin/KelolaKategoriModal';
 import { getErrorMessage } from '../../services/api';
 import {
   createUndangUndang,
   deleteUndangUndang,
+  getAdminKategori,
   getAdminUndangUndang,
+  tebakKategori,
   updateUndangUndang,
 } from '../../services/undangUndangService';
 import { extractPdfText } from '../../services/pdfTextExtractor';
@@ -26,6 +30,7 @@ const EMPTY_FORM = {
   nomor_peraturan: '',
   tahun: '',
   deskripsi: '',
+  kategori_id: '',
 };
 const FIELD_LABELS = {
   judul: 'Judul',
@@ -55,6 +60,9 @@ export default function KelolaUndangUndangPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [kategoriList, setKategoriList] = useState([]);
+  const [kategoriFilter, setKategoriFilter] = useState('');
+  const [kategoriModalOpen, setKategoriModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -68,14 +76,19 @@ export default function KelolaUndangUndangPage() {
   const [autoFilled, setAutoFilled] = useState(() => new Set());
   const [dragActive, setDragActive] = useState(false);
 
+  const [viewing, setViewing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const { items: list } = await getAdminUndangUndang();
+      const [{ items: list }, kategori] = await Promise.all([
+        getAdminUndangUndang(),
+        getAdminKategori(),
+      ]);
       setItems(list);
+      setKategoriList(kategori);
     } catch (err) {
       setNotification({
         type: 'error',
@@ -93,14 +106,16 @@ export default function KelolaUndangUndangPage() {
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) =>
-      [item.judul, item.nomor_peraturan, String(item.tahun)]
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
+    return items.filter(
+      (item) =>
+        (!kategoriFilter || String(item.kategori_id) === kategoriFilter) &&
+        (!q ||
+          [item.judul, item.nomor_peraturan, String(item.tahun)]
+            .join(' ')
+            .toLowerCase()
+            .includes(q))
     );
-  }, [items, search]);
+  }, [items, search, kategoriFilter]);
 
   const resetAuto = () => {
     setParsing(false);
@@ -111,7 +126,7 @@ export default function KelolaUndangUndangPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, kategori_id: kategoriFilter });
     setFile(null);
     setFieldErrors({});
     resetAuto();
@@ -125,6 +140,7 @@ export default function KelolaUndangUndangPage() {
       nomor_peraturan: item.nomor_peraturan,
       tahun: String(item.tahun),
       deskripsi: item.deskripsi,
+      kategori_id: item.kategori_id ? String(item.kategori_id) : '',
     });
     setFile(null);
     setFieldErrors({});
@@ -171,7 +187,14 @@ export default function KelolaUndangUndangPage() {
           return next;
         });
       }
-      setAutoFilled(new Set(keys));
+      // Sarankan kategori dari jenis dokumen (UUD/UU, TAP, Keputusan)
+      const tebakan = tebakKategori(result.jenis, kategoriList);
+      const filledKeys = [...keys];
+      if (tebakan && (!editing || !form.kategori_id)) {
+        setForm((prev) => ({ ...prev, kategori_id: String(tebakan.id) }));
+        filledKeys.push('kategori_id');
+      }
+      setAutoFilled(new Set(filledKeys));
 
       const missing = Object.keys(FIELD_LABELS)
         .filter((k) => !result[k])
@@ -255,6 +278,7 @@ export default function KelolaUndangUndangPage() {
     if (!Number.isInteger(tahunNum) || tahunNum < 1950 || tahunNum > 2100)
       errors.tahun = 'Tahun harus antara 1950 dan 2100.';
     if (!form.deskripsi.trim()) errors.deskripsi = 'Deskripsi wajib diisi.';
+    if (!form.kategori_id) errors.kategori_id = 'Kategori wajib dipilih.';
     if (!editing && !file) errors.file = 'Dokumen PDF wajib diunggah.';
     return errors;
   };
@@ -330,21 +354,32 @@ export default function KelolaUndangUndangPage() {
               Arsip Produk Hukum
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight pt-1">
-              Kelola Undang-Undang
+              Kelola Produk Hukum
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Tambah, ubah, dan hapus Undang-Undang beserta dokumen PDF-nya. Data
-              langsung tampil di halaman Undang-Undang Website Profil.
+              Tambah, ubah, dan hapus produk hukum beserta dokumen PDF-nya per
+              kategori (folder). Data langsung tampil di halaman Produk Hukum
+              Website Profil.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-semibold shadow-md shadow-emerald-900/20 hover:-translate-y-0.5 transition-all shrink-0"
-          >
-            <span className="material-symbols-outlined text-[20px]">add</span>
-            Tambah Undang-Undang
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setKategoriModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]">folder_managed</span>
+              Kelola Kategori
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-semibold shadow-md shadow-emerald-900/20 hover:-translate-y-0.5 transition-all"
+            >
+              <span className="material-symbols-outlined text-[20px]">add</span>
+              Tambah Dokumen
+            </button>
+          </div>
         </div>
       </div>
 
@@ -356,6 +391,33 @@ export default function KelolaUndangUndangPage() {
           onClose={() => setNotification(null)}
         />
       )}
+
+      {/* FILTER KATEGORI */}
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        {[{ id: '', nama: 'Semua', jumlah: items.length }, ...kategoriList].map((k) => {
+          const active = kategoriFilter === String(k.id);
+          return (
+            <button
+              key={k.id || 'semua'}
+              type="button"
+              onClick={() => setKategoriFilter(String(k.id))}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                active
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {k.id ? 'folder' : 'apps'}
+              </span>
+              {k.nama}
+              <span className={`ml-0.5 ${active ? 'text-emerald-100' : 'text-slate-400'}`}>
+                {k.jumlah}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* DAFTAR */}
       <section className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] overflow-hidden">
@@ -391,8 +453,8 @@ export default function KelolaUndangUndangPage() {
             </span>
             <p className="mt-2 text-sm font-semibold text-slate-600">
               {items.length === 0
-                ? 'Belum ada data undang-undang. Klik "Tambah Undang-Undang" untuk memulai.'
-                : 'Tidak ada data yang cocok dengan pencarian.'}
+                ? 'Belum ada dokumen. Klik "Tambah Dokumen" untuk memulai.'
+                : 'Tidak ada dokumen pada filter/pencarian ini.'}
             </p>
           </div>
         ) : (
@@ -405,6 +467,7 @@ export default function KelolaUndangUndangPage() {
                     <th className="px-5 py-3 font-bold">Judul</th>
                     <th className="px-5 py-3 font-bold">Nomor</th>
                     <th className="px-5 py-3 font-bold">Tahun</th>
+                    <th className="px-5 py-3 font-bold">Kategori</th>
                     <th className="px-5 py-3 font-bold">Ditambahkan</th>
                     <th className="px-5 py-3 font-bold text-right">Aksi</th>
                   </tr>
@@ -421,6 +484,11 @@ export default function KelolaUndangUndangPage() {
                         {item.nomor_peraturan}
                       </td>
                       <td className="px-5 py-4 text-slate-600">{item.tahun}</td>
+                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
+                        {item.kategori_nama || (
+                          <span className="text-amber-700 font-semibold">Belum dikategorikan</span>
+                        )}
+                      </td>
                       <td className="px-5 py-4 text-slate-500 whitespace-nowrap">
                         {formatDate(item.created_at)}
                       </td>
@@ -429,6 +497,7 @@ export default function KelolaUndangUndangPage() {
                           item={item}
                           onEdit={openEdit}
                           onDelete={setDeleteTarget}
+                          onView={setViewing}
                         />
                       </td>
                     </tr>
@@ -446,11 +515,13 @@ export default function KelolaUndangUndangPage() {
                   </p>
                   <p className="text-xs text-slate-500">
                     {item.nomor_peraturan} · Tahun {item.tahun}
+                    {item.kategori_nama ? ` · ${item.kategori_nama}` : ''}
                   </p>
                   <RowActions
                     item={item}
                     onEdit={openEdit}
                     onDelete={setDeleteTarget}
+                    onView={setViewing}
                     align="start"
                   />
                 </li>
@@ -463,7 +534,7 @@ export default function KelolaUndangUndangPage() {
       {/* MODAL FORM */}
       <FormModal
         isOpen={modalOpen}
-        title={editing ? 'Ubah Undang-Undang' : 'Tambah Undang-Undang'}
+        title={editing ? 'Ubah Dokumen' : 'Tambah Dokumen'}
         subtitle={
           editing
             ? 'Unggah PDF baru hanya jika ingin mengganti dokumen.'
@@ -538,15 +609,14 @@ export default function KelolaUndangUndangPage() {
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               {editing && !file && (
-                <a
-                  href={resolveMediaUrl(editing.file_url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => setViewing(editing)}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline"
                 >
-                  <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                  <span className="material-symbols-outlined text-[16px]">visibility</span>
                   Lihat dokumen saat ini
-                </a>
+                </button>
               )}
               {file && !parsing && (
                 <button
@@ -578,6 +648,28 @@ export default function KelolaUndangUndangPage() {
           )}
 
           <fieldset disabled={parsing} className="space-y-5 disabled:opacity-60">
+            <div>
+              <FieldLabel htmlFor="uu-kategori" required>
+                Kategori (Folder)
+                <AutoBadge show={autoFilled.has('kategori_id')} />
+              </FieldLabel>
+              <select
+                id="uu-kategori"
+                name="kategori_id"
+                value={form.kategori_id}
+                onChange={handleChange}
+                className={inputClass(fieldErrors.kategori_id)}
+              >
+                <option value="">Pilih kategori...</option>
+                {kategoriList.map((k) => (
+                  <option key={k.id} value={String(k.id)}>
+                    {k.nama}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={fieldErrors.kategori_id} />
+            </div>
+
             <div>
               <FieldLabel htmlFor="uu-judul" required>
                 Judul
@@ -652,6 +744,24 @@ export default function KelolaUndangUndangPage() {
         </form>
       </FormModal>
 
+      <PdfViewerModal
+        isOpen={Boolean(viewing)}
+        url={viewing ? resolveMediaUrl(viewing.file_url) : ''}
+        title={viewing?.judul}
+        subtitle={viewing?.nomor_peraturan}
+        onClose={() => setViewing(null)}
+      />
+
+      <KelolaKategoriModal
+        isOpen={kategoriModalOpen}
+        kategoriList={kategoriList}
+        onClose={() => setKategoriModalOpen(false)}
+        onChanged={async () => {
+          setKategoriList(await getAdminKategori());
+          await loadItems();
+        }}
+      />
+
       <ConfirmDeleteModal
         isOpen={Boolean(deleteTarget)}
         itemName={deleteTarget?.judul}
@@ -663,23 +773,22 @@ export default function KelolaUndangUndangPage() {
   );
 }
 
-function RowActions({ item, onEdit, onDelete, align = 'end' }) {
+function RowActions({ item, onEdit, onDelete, onView, align = 'end' }) {
   return (
     <div
       className={`flex items-center gap-1.5 ${
         align === 'end' ? 'justify-end' : 'justify-start'
       }`}
     >
-      <a
-        href={resolveMediaUrl(item.file_url)}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={() => onView(item)}
         title="Lihat PDF"
         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200"
       >
         <span className="material-symbols-outlined text-[16px]">visibility</span>
         PDF
-      </a>
+      </button>
       <button
         type="button"
         onClick={() => onEdit(item)}

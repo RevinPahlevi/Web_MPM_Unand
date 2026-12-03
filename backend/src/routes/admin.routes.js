@@ -17,6 +17,12 @@ import {
   updateKepengurusan,
 } from '../controllers/kepengurusan.controller.js';
 import {
+  createKategori,
+  deleteKategori,
+  listKategori,
+  updateKategori,
+} from '../controllers/kategoriProdukHukum.controller.js';
+import {
   createUnit,
   deleteUnit,
   listUnits,
@@ -52,6 +58,12 @@ router.get('/undang-undang/:id', getUndangUndangById);
 router.post('/undang-undang', uploadPdf('file'), sanitizeRequest, createUndangUndang);
 router.put('/undang-undang/:id', uploadPdf('file'), sanitizeRequest, updateUndangUndang);
 router.delete('/undang-undang/:id', deleteUndangUndang);
+
+// Kategori produk hukum (Anggota 2)
+router.get('/kategori-produk-hukum', listKategori);
+router.post('/kategori-produk-hukum', createKategori);
+router.put('/kategori-produk-hukum/:id', updateKategori);
+router.delete('/kategori-produk-hukum/:id', deleteKategori);
 
 // FR-ADM-05 — Kelola Kepengurusan (Anggota 2)
 router.get('/kepengurusan', listKepengurusan);

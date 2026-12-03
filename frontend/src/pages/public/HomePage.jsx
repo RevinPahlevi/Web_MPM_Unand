@@ -379,7 +379,7 @@ export default function HomePage() {
                     to="/undang-undang"
                     className="text-xs text-primary hover:text-secondary flex items-center gap-1 font-semibold group/link"
                   >
-                    <span>Lihat UU</span>
+                    <span>Lihat Produk Hukum</span>
                     <span className="material-symbols-outlined text-[16px] group-hover/link:translate-x-1 transition-transform">
                       arrow_forward
                     </span>

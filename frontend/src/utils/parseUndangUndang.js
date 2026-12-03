@@ -155,42 +155,94 @@ function truncate(text, max) {
   return `${text.slice(0, max).replace(/\s+\S*$/, '')}…`;
 }
 
+// Jenis produk hukum yang dikenali beserta format nomor & awalan judulnya
+const JENIS = {
+  UUD: { nomor: () => 'UUD KM UNAND', judul: null },
+  UU: { nomor: (n, t) => `UU No. ${n}${t ? ` Tahun ${t}` : ''}`, judul: 'Undang-Undang' },
+  TAP: { nomor: (n, t) => `TAP MPM No. ${n}${t ? ` Tahun ${t}` : ''}`, judul: 'Ketetapan MPM KM UNAND' },
+  KEPUTUSAN: { nomor: (n, t) => `Keputusan MPM No. ${n}${t ? ` Tahun ${t}` : ''}`, judul: 'Keputusan MPM KM UNAND' },
+};
+
+function detectJenis(header) {
+  const awal = header.slice(0, 160);
+  if (/UNDANG-UNDANG DASAR/i.test(awal)) return 'UUD';
+  if (/\bKETETAPAN\b|\bTAP\b/i.test(awal)) return 'TAP';
+  if (/\bKEPUTUSAN\b/i.test(awal)) return 'KEPUTUSAN';
+  if (/UNDANG-UNDANG|\bUU\b/i.test(awal)) return 'UU';
+  return '';
+}
+
+/**
+ * Mencari nomor dan tahun. Mendukung "NOMOR 05 TAHUN 2019" maupun format surat
+ * seperti "Nomor : 03/TAP/MPM-KM/UNAND/VIII/2023".
+ */
+function extractNomor(header) {
+  const sederhana = header.match(/\bNO(?:MOR)?\.?\s*:?\s*(\d{1,3})\s*TAHUN\s*((?:19|20)\d{2})/i);
+  if (sederhana) return { nomor: sederhana[1], tahun: sederhana[2], lengkap: false };
+  const surat = header.match(/\bNO(?:MOR)?\.?\s*:?\s*(\d{1,4}(?:\s*\/\s*[A-Z0-9.-]+)+)/i);
+  if (surat) {
+    const nomor = surat[1].replace(/\s+/g, '');
+    const tahun = (nomor.match(/(?:19|20)\d{2}/) || [])[0] || '';
+    return { nomor, tahun, lengkap: true };
+  }
+  return null;
+}
+
 /** Usulan dari nama file, mis. "UU No. 5 Tahun 2019 Tentang Kepresidenan.pdf". */
 export function parseFromFileName(fileName = '') {
   const base = fileName.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/-(converted|fix)$/i, '');
-  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '' };
+  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '', jenis: '' };
+  const jenis = /\bUUD\b/i.test(base)
+    ? 'UUD'
+    : /\b(TAP|ketetapan)\b/i.test(base)
+    ? 'TAP'
+    : /\bkeputusan\b/i.test(base)
+    ? 'KEPUTUSAN'
+    : /\b(UU|undang)/i.test(base)
+    ? 'UU'
+    : '';
+  result.jenis = jenis;
   const nomor = base.match(/\bNo(?:mor)?\.?\s*(\d{1,3})\s*(?:th|tahun)\.?\s*((?:19|20)\d{2})/i);
-  if (nomor) {
-    result.nomor_peraturan = `UU No. ${nomor[1]} Tahun ${nomor[2]}`;
+  if (nomor && jenis && jenis !== 'UUD') {
+    result.nomor_peraturan = JENIS[jenis].nomor(nomor[1], nomor[2]);
     result.tahun = nomor[2];
   }
-  if (/\bUUD\b/i.test(base)) result.nomor_peraturan = 'UUD KM UNAND';
+  if (jenis === 'UUD') result.nomor_peraturan = 'UUD KM UNAND';
   const tentang = base.match(/\btentang\s+(.+)$/i);
-  if (tentang) result.judul = `Undang-Undang tentang ${toTitleCase(tentang[1].trim())}`;
+  if (tentang) {
+    const awalan = JENIS[jenis]?.judul || 'Undang-Undang';
+    result.judul = `${awalan} tentang ${toTitleCase(tentang[1].trim())}`;
+  }
   return result;
 }
 
 /**
- * Menganalisis teks PDF Undang-Undang dan menghasilkan usulan isian form.
- * @returns {{ judul, nomor_peraturan, tahun, deskripsi, terisi: string[] }}
+ * Menganalisis teks PDF produk hukum (UUD, UU, TAP MPM, Keputusan MPM) dan
+ * menghasilkan usulan isian form.
+ * @returns {{ judul, nomor_peraturan, tahun, deskripsi, jenis, terisi: string[] }}
  */
 export function parseUndangUndang(rawText = '', fileName = '') {
   const text = normalizeText(rawText);
   const fallback = parseFromFileName(fileName);
-  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '' };
+  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '', jenis: '' };
 
   if (text.length >= 50) {
     const vocab = buildVocabulary(text);
     const header = repairSplitWords(extractHeader(text), vocab);
-    const isUUD = /UNDANG-UNDANG DASAR/i.test(header);
+    const jenis = detectJenis(header) || fallback.jenis || 'UU';
+    const isUUD = jenis === 'UUD';
+    result.jenis = jenis;
 
     // Nomor & tahun
-    const nomor = header.match(/\bNO(?:MOR)?\.?\s*(\d{1,3})\s*TAHUN\s*((?:19|20)\d{2})/i);
+    const nomor = extractNomor(header);
     if (isUUD) {
       result.nomor_peraturan = 'UUD KM UNAND';
     } else if (nomor) {
-      result.nomor_peraturan = `UU No. ${nomor[1]} Tahun ${nomor[2]}`;
-      result.tahun = nomor[2];
+      // Nomor bergaya surat (sudah memuat jenis & tahun) ditulis apa adanya
+      result.nomor_peraturan = nomor.lengkap
+        ? `No. ${nomor.nomor}`
+        : JENIS[jenis].nomor(nomor.nomor, nomor.tahun);
+      result.tahun = nomor.tahun;
     }
 
     // Judul
@@ -202,19 +254,19 @@ export function parseUndangUndang(rawText = '', fileName = '') {
       const t = header.match(/\bTENTANG\s+(.+)$/i);
       if (t) {
         subject = t[1].trim();
-        result.judul = `Undang-Undang tentang ${toTitleCase(subject)}`;
+        result.judul = `${JENIS[jenis].judul} tentang ${toTitleCase(subject)}`;
       }
     }
 
-    // Tahun cadangan: tanggal pengesahan
+    // Tahun cadangan: tanggal penetapan/pengesahan
     if (!result.tahun) {
-      const disahkan = text.match(/Disahkan\b.{0,80}?\b((?:19|20)\d{2})\b/i);
+      const disahkan = text.match(/(?:Disahkan|Ditetapkan)\b.{0,80}?\b((?:19|20)\d{2})\b/i);
       if (disahkan) result.tahun = disahkan[1];
     }
 
     // Deskripsi dari daftar BAB
     const babs = extractBabHeadings(text, vocab);
-    // Untuk UU perubahan, pokok bahasan = frasa "tentang ..." terakhir
+    // Untuk peraturan perubahan, pokok bahasan = frasa "tentang ..." terakhir
     const perubahan = subject.match(/^(PERUBAHAN\s+\S+)\s+ATAS\b.*\bTENTANG\s+(.+)$/i);
     const pokok = perubahan
       ? `${shorten(toSentenceCase(perubahan[2]))} (${toSentenceCase(perubahan[1])})`
@@ -228,6 +280,9 @@ export function parseUndangUndang(rawText = '', fileName = '') {
       );
     } else if (babs.length) {
       result.deskripsi = truncate(`Mengatur ${pokok}, meliputi ${joinList(babs.slice(0, 10))}.`, 600);
+    } else if (subject && jenis !== 'UU') {
+      const label = jenis === 'TAP' ? 'Ketetapan' : 'Keputusan';
+      result.deskripsi = truncate(`${label} MPM KM UNAND mengenai ${pokok}.`, 600);
     } else {
       const menimbang = extractMenimbang(text);
       if (menimbang) result.deskripsi = truncate(`Dibentuk dengan pertimbangan ${menimbang}.`, 600);
@@ -239,6 +294,6 @@ export function parseUndangUndang(rawText = '', fileName = '') {
     if (!result[key] && fallback[key]) result[key] = fallback[key];
   }
 
-  result.terisi = Object.keys(result).filter((k) => k !== 'terisi' && result[k]);
+  result.terisi = ['judul', 'nomor_peraturan', 'tahun', 'deskripsi'].filter((k) => result[k]);
   return result;
 }
