@@ -11,6 +11,9 @@ import KelolaBerandaPage from './pages/admin/KelolaBerandaPage';
 import KelolaKepengurusanPage from './pages/admin/KelolaKepengurusanPage';
 import KelolaUndangUndangPage from './pages/admin/KelolaUndangUndangPage';
 import KelolaUnitPage from './pages/admin/KelolaUnitPage';
+import AspirasiPage from './pages/public/AspirasiPage';
+import BeritaDetailPage from './pages/public/BeritaDetailPage';
+import BeritaPage from './pages/public/BeritaPage';
 import HomePage from './pages/public/HomePage';
 import KepengurusanPage from './pages/public/KepengurusanPage';
 import UndangUndangPage from './pages/public/UndangUndangPage';
@@ -31,27 +34,12 @@ function App() {
             {/* FR-PUB-04 — Kepengurusan (Anggota 2) */}
             <Route path="/kepengurusan" element={<KepengurusanPage />} />
 
-            {/* Placeholder Rute Modul Anggota 3 */}
-            <Route
-              path="/berita"
-              element={
-                <ModulePlaceholderPage
-                  title="Berita & Warta Parlemen"
-                  moduleCode="FR-PUB-03"
-                  owner="Anggota 3"
-                />
-              }
-            />
-            <Route
-              path="/aspirasi"
-              element={
-                <ModulePlaceholderPage
-                  title="Aspirasi & Masukan Mahasiswa"
-                  moduleCode="FR-PUB-05"
-                  owner="Anggota 3"
-                />
-              }
-            />
+            {/* FR-PUB-03 — Berita & Detail Berita (Anggota 3) */}
+            <Route path="/berita" element={<BeritaPage />} />
+            <Route path="/berita/:id" element={<BeritaDetailPage />} />
+
+            {/* FR-PUB-05 — Form Aspirasi & Masukan (Anggota 3) */}
+            <Route path="/aspirasi" element={<AspirasiPage />} />
           </Route>
 
           {/* FR-ADM-01 — LOGIN WEB ADMIN */}

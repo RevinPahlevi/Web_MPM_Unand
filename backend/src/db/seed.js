@@ -35,6 +35,12 @@ const SEED_FILES_DIR = path.join(
   'undang-undang'
 );
 
+const SEED_BERITA_FILES_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'seed-files',
+  'berita'
+);
+
 const DEFAULT_UNDANG_UNDANG = [
   {
     judul: 'Undang-Undang Dasar Keluarga Mahasiswa Universitas Andalas',
@@ -118,6 +124,56 @@ const DEFAULT_KEPENGURUSAN = [
   { nama_lengkap: 'Nama Ketua Komisi 2 DPF', jabatan: 'Ketua Komisi', divisi_komisi: 'Komisi 2 DPF KM UNAND' },
   { nama_lengkap: 'Nama Kepala Biro URT', jabatan: 'Kepala Biro', divisi_komisi: 'Biro URT' },
   { nama_lengkap: 'Nama Kepala Biro Infokom', jabatan: 'Kepala Biro', divisi_komisi: 'Biro Infokom' },
+];
+
+// Data contoh Berita & Warta Parlemen MPM KM UNAND (Anggota 3)
+const DEFAULT_BERITA = [
+  {
+    judul:
+      'Sidang Paripurna MPM KM UNAND Tetapkan Program Legislasi Mahasiswa Periode Aktif',
+    gambar_file: 'berita-sidang-paripurna.jpg',
+    tanggal_publikasi: '2026-02-18T09:30:00+07:00',
+    isi_berita: [
+      'Majelis Permusyawaratan Mahasiswa Keluarga Mahasiswa Universitas Andalas (MPM KM UNAND) resmi menyelenggarakan Sidang Paripurna Pembukaan Masa Sidang di Ruang Sidang PKM Kampus Limau Manis, Padang. Sidang dihadiri oleh delegasi utusan dari 15 fakultas se-lingkungan Universitas Andalas beserta jajaran pimpinan alat kelengkapan dewan.',
+      'Agenda utama persidangan berfokus pada penetapan daftar prioritas Program Legislasi Mahasiswa (Prolegnand) serta penguatan mekanisme pengawasan anggaran dan program kerja lembaga eksekutif kemahasiswaan tingkat universitas.',
+      'Pimpinan MPM KM UNAND menegaskan bahwa seluruh rancangan produk hukum yang masuk dalam daftar prioritas tahun ini akan melalui tahapan uji publik yang terbuka. Setiap mahasiswa berhak memberikan masukan tertulis maupun hadir dalam forum dengar pendapat umum sebelum rancangan disahkan menjadi undang-undang.',
+      'Melalui ketetapan ini, MPM KM UNAND berkomitmen menghadirkan regulasi kemahasiswaan yang adaptif, transparan, dan menjawab kebutuhan riil sivitas akademika Universitas Andalas.',
+    ].join('\n\n'),
+  },
+  {
+    judul:
+      'Komisi Aspirasi Gelar Jaring Suara Mahasiswa Lintas 15 Fakultas Terkait Layanan Akademik dan Fasilitas Kampus',
+    gambar_file: '',
+    tanggal_publikasi: '2026-01-29T14:00:00+07:00',
+    isi_berita: [
+      'Dalam rangka menjalankan fungsi representasi dan penyaluran aspirasi, Komisi Aspirasi MPM KM Universitas Andalas melaksanakan rangkaian penjaringan suara mahasiswa secara serentak bersama Dewan Perwakilan Mahasiswa (DPM) tingkat fakultas.',
+      'Fokus penjaringan meliputi evaluasi sarana ruang perkuliahan, ketersediaan transportasi dalam kampus, akses literatur perpustakaan digital, hingga transparansi layanan administrasi akademik dan kemahasiswaan.',
+      'Selain melalui forum tatap muka di tiap fakultas, MPM KM UNAND juga membuka kanal Formulir Aspirasi Daring melalui situs web resmi parlemen agar mahasiswa dapat menyampaikan keluhan maupun gagasan solutif kapan saja dengan jaminan kerahasiaan identitas pengirim.',
+      'Seluruh data temuan dan masukan yang terhimpun tengah disusun menjadi naskah kajian advokasi resmi yang akan disampaikan dalam audiensi terjadwal bersama pimpinan Rektorat Universitas Andalas.',
+    ].join('\n\n'),
+  },
+  {
+    judul:
+      'Rapat Kerja Pengawasan Triwulan: Evaluasi Kinerja dan Serapan Program Eksekutif BEM KM UNAND',
+    gambar_file: '',
+    tanggal_publikasi: '2025-11-21T13:15:00+07:00',
+    isi_berita: [
+      'Komisi Pengawasan MPM KM Universitas Andalas menggelar Rapat Kerja Evaluasi Triwulan bersama jajaran kementerian Badan Eksekutif Mahasiswa (BEM) KM UNAND guna meninjau capaian indikator kinerja utama dan akuntabilitas pelaksanaan program kerja.',
+      'Dalam forum evaluasi tersebut, setiap kementerian memaparkan realisasi kegiatan, dampak langsung bagi mahasiswa, serta kendala teknis di lapangan. Anggota komisi memberikan catatan konstruktif agar program yang bersentuhan langsung dengan kesejahteraan mahasiswa mendapat prioritas tindak lanjut.',
+      'Hasil rapat pengawasan dirangkum dalam rekomendasi resmi parlemen sebagai wujud keterbukaan informasi publik dan pengawalan amanah konstitusi Keluarga Mahasiswa Universitas Andalas.',
+    ].join('\n\n'),
+  },
+  {
+    judul:
+      'Sosialisasi Konstitusi dan Keterbukaan Produk Hukum bagi Pengurus Lembaga Kemahasiswaan Baru',
+    gambar_file: '',
+    tanggal_publikasi: '2025-10-10T10:00:00+07:00',
+    isi_berita: [
+      'MPM KM Universitas Andalas menyelenggarakan kegiatan Sosialisasi Konstitusi UUD KM UNAND dan Tata Urutan Peraturan Perundang-undangan bagi pengurus organisasi kemahasiswaan tingkat universitas dan fakultas.',
+      'Kegiatan ini bertujuan menyamakan persepsi terkait alur koordinasi kelembagaan, batas kewenangan antarlembaga, serta tata cara pengajuan peninjauan produk hukum mahasiswa sesuai Undang-Undang Pembentukan Peraturan Perundang-undangan KM UNAND.',
+      'Seluruh naskah produk hukum resmi kini telah terarsip secara digital dan dapat diakses maupun diunduh secara bebas oleh seluruh mahasiswa melalui menu Produk Hukum pada portal resmi MPM KM UNAND.',
+    ].join('\n\n'),
+  },
 ];
 
 async function seed() {
@@ -222,6 +278,43 @@ async function seed() {
       console.log('[Seeder] Data contoh Kepengurusan berhasil dibuat.');
     } else {
       console.log('[Seeder] Data Kepengurusan sudah ada, dilewati.');
+    }
+
+    // 5. Seeder data contoh Berita & Warta Parlemen (Anggota 3 — hanya jika tabel kosong)
+    const { rows: existingBerita } = await client.query(
+      'SELECT id FROM berita LIMIT 1'
+    );
+
+    if (existingBerita.length === 0) {
+      const imagesDir = path.join(env.upload.rootDir, 'images');
+      await fs.mkdir(imagesDir, { recursive: true });
+
+      for (const item of DEFAULT_BERITA) {
+        let gambarUrl = '';
+        if (item.gambar_file) {
+          const srcImg = path.join(SEED_BERITA_FILES_DIR, item.gambar_file);
+          const destImg = path.join(imagesDir, item.gambar_file);
+          try {
+            await fs.copyFile(srcImg, destImg);
+            gambarUrl = `/uploads/images/${item.gambar_file}`;
+          } catch {
+            gambarUrl = '';
+          }
+        }
+
+        await client.query(
+          `
+          INSERT INTO berita (judul, gambar_url, isi_berita, tanggal_publikasi)
+          VALUES ($1, $2, $3, $4)
+          `,
+          [item.judul, gambarUrl, item.isi_berita, item.tanggal_publikasi]
+        );
+      }
+      console.log(
+        `[Seeder] Data contoh Berita berhasil dibuat (${DEFAULT_BERITA.length} berita).`
+      );
+    } else {
+      console.log('[Seeder] Data Berita sudah ada, dilewati.');
     }
 
     await client.query('COMMIT');

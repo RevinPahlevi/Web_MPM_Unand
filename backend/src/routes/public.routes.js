@@ -7,6 +7,11 @@ import {
 import { listKepengurusan } from '../controllers/kepengurusan.controller.js';
 import { listKategori } from '../controllers/kategoriProdukHukum.controller.js';
 import { listUnits } from '../controllers/unitKepengurusan.controller.js';
+import {
+  getPublicBeritaById,
+  listPublicBerita,
+} from '../controllers/berita.controller.js';
+import { createPublicAspirasi } from '../controllers/aspirasi.controller.js';
 
 const router = Router();
 
@@ -18,11 +23,17 @@ router.get('/undang-undang', listUndangUndang);
 router.get('/undang-undang/:id', getUndangUndangById);
 router.get('/kategori-produk-hukum', listKategori);
 
+// FR-PUB-03 — Berita & Detail Berita (Anggota 3)
+router.get('/berita', listPublicBerita);
+router.get('/berita/:id', getPublicBeritaById);
+
 // FR-PUB-04 — Kepengurusan (Anggota 2)
 router.get('/kepengurusan', listKepengurusan);
 router.get('/unit-kepengurusan', listUnits);
 
-// Slot rute publik untuk kolaborasi tim:
-// - Anggota 3: /berita, /aspirasi
+// FR-PUB-05 — Form Aspirasi & Masukan (Anggota 3)
+// NFR-04: Hanya metode POST yang dibuka di rute publik; data aspirasi & identitas
+// pengirim tidak pernah diekspos melalui endpoint GET publik mana pun.
+router.post('/aspirasi', createPublicAspirasi);
 
 export default router;
