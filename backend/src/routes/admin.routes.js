@@ -28,6 +28,18 @@ import {
   listUnits,
   updateUnit,
 } from '../controllers/unitKepengurusan.controller.js';
+import {
+  createBerita,
+  deleteBerita,
+  getAdminBeritaById,
+  listAdminBerita,
+  updateBerita,
+} from '../controllers/berita.controller.js';
+import {
+  deleteAdminAspirasi,
+  getAdminAspirasiById,
+  listAdminAspirasi,
+} from '../controllers/aspirasi.controller.js';
 import adminAccountRoutes from './adminAccount.routes.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { csrfProtection } from '../middlewares/csrfMiddleware.js';
@@ -77,7 +89,16 @@ router.post('/unit-kepengurusan', createUnit);
 router.put('/unit-kepengurusan/:id', updateUnit);
 router.delete('/unit-kepengurusan/:id', deleteUnit);
 
-// Slot rute admin untuk kolaborasi tim:
-// - Anggota 3: /berita (uploadImage), /aspirasi
+// FR-ADM-04 — Kelola Berita (Anggota 3)
+router.get('/berita', listAdminBerita);
+router.get('/berita/:id', getAdminBeritaById);
+router.post('/berita', uploadImage('gambar'), sanitizeRequest, createBerita);
+router.put('/berita/:id', uploadImage('gambar'), sanitizeRequest, updateBerita);
+router.delete('/berita/:id', deleteBerita);
+
+// FR-ADM-06 — Kelola Aspirasi & Masukan (Anggota 3 — Terproteksi NFR-04)
+router.get('/aspirasi', listAdminAspirasi);
+router.get('/aspirasi/:id', getAdminAspirasiById);
+router.delete('/aspirasi/:id', deleteAdminAspirasi);
 
 export default router;

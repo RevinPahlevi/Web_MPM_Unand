@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import ModulePlaceholderPage from './components/common/ModulePlaceholderPage';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BerandaProvider } from './context/BerandaContext';
@@ -7,7 +6,9 @@ import AdminLayout from './layouts/AdminLayout';
 import PublicLayout from './layouts/PublicLayout';
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import KelolaAkunAdminPage from './pages/admin/KelolaAkunAdminPage';
+import KelolaAspirasiPage from './pages/admin/KelolaAspirasiPage';
 import KelolaBerandaPage from './pages/admin/KelolaBerandaPage';
+import KelolaBeritaPage from './pages/admin/KelolaBeritaPage';
 import KelolaKepengurusanPage from './pages/admin/KelolaKepengurusanPage';
 import KelolaUndangUndangPage from './pages/admin/KelolaUndangUndangPage';
 import KelolaUnitPage from './pages/admin/KelolaUnitPage';
@@ -69,29 +70,11 @@ function App() {
             <Route path="kepengurusan" element={<KelolaKepengurusanPage />} />
             <Route path="kepengurusan/unit" element={<KelolaUnitPage />} />
 
-            {/* Placeholder Rute Admin Modul Anggota 3 */}
-            <Route
-              path="berita"
-              element={
-                <ModulePlaceholderPage
-                  isAdmin
-                  title="Kelola Berita"
-                  moduleCode="FR-ADM-04"
-                  owner="Anggota 3"
-                />
-              }
-            />
-            <Route
-              path="aspirasi"
-              element={
-                <ModulePlaceholderPage
-                  isAdmin
-                  title="Kelola Aspirasi & Masukan"
-                  moduleCode="FR-ADM-06"
-                  owner="Anggota 3"
-                />
-              }
-            />
+            {/* FR-ADM-04 — Kelola Berita (Anggota 3) */}
+            <Route path="berita" element={<KelolaBeritaPage />} />
+
+            {/* FR-ADM-06 — Kelola Aspirasi & Masukan (Anggota 3) */}
+            <Route path="aspirasi" element={<KelolaAspirasiPage />} />
           </Route>
 
           {/* Fallback jika rute tidak ditemukan */}
