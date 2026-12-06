@@ -1,12 +1,14 @@
-import { query } from '../config/db.js';
+import { pool, query } from '../config/db.js';
 
 // FR-PUB-05 & FR-ADM-06 — Modul Aspirasi & Masukan Mahasiswa (Anggota 3)
-// NFR-04 — Seluruh data aspirasi & identitas pengirim hanya dapat dibaca/dihapus
-// melalui Web Admin yang terautentikasi (/api/admin/aspirasi) dan tidak pernah
-// diekspos ke halaman publik.
+// NFR-04 — Identitas & kontak pengirim hanya dapat diakses melalui Web Admin terautentikasi.
+// Pada halaman publik, hanya aspirasi yang dipilih Admin (tampil_publik = TRUE) yang ditampilkan,
+// dan HANYA memuat kolom (id, subjek, isi_aspirasi, created_at) tanpa nama/kontak/fakultas pengirim.
 
-const SELECT_ASPIRASI =
-  'id, nama_pengirim, fakultas, kontak, subjek, isi_aspirasi, created_at';
+const SELECT_ASPIRASI_ADMIN =
+  'id, nama_pengirim, fakultas, kontak, subjek, isi_aspirasi, tampil_publik, urutan_publik, created_at';
+
+const SELECT_ASPIRASI_PUBLIK = 'id, subjek, isi_aspirasi, created_at';
 
 export const DAFTAR_FAKULTAS_UNAND = [
   'Fakultas Hukum',
@@ -170,10 +172,32 @@ export function validateAspirasiPayload(body) {
 }
 
 /**
+ * GET /api/public/aspirasi
+ * Mengambil daftar aspirasi yang telah dipilih & diatur oleh Admin (tampil_publik = TRUE).
+ * Sesuai NFR-04 & permintaan pengguna: HANYA mengembalikan subjek, isi_aspirasi, dan created_at
+ * (tanpa nama_pengirim, kontak, maupun fakultas).
+ */
+export async function listPublicCuratedAspirasi(_req, res, next) {
+  try {
+    const { rows } = await query(
+      `SELECT ${SELECT_ASPIRASI_PUBLIK}
+       FROM aspirasi
+       WHERE tampil_publik = TRUE
+       ORDER BY urutan_publik ASC, created_at DESC, id DESC`
+    );
+
+    return res.status(200).json({
+      status: 'ok',
+      data: rows,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * POST /api/public/aspirasi
- * Menyimpan aspirasi/masukan mahasiswa ke database secara aman.
- * Sesuai NFR-04, respons konfirmasi tidak mengekspos data pengirim lain
- * maupun memantulkan identitas/kontak sensitif secara terbuka.
+ * Menyimpan aspirasi/masukan mahasiswa ke database (secara bawaan tampil_publik = FALSE).
  */
 export async function createPublicAspirasi(req, res, next) {
   try {
@@ -227,8 +251,7 @@ export async function createPublicAspirasi(req, res, next) {
 
 /**
  * GET /api/admin/aspirasi (Terproteksi authMiddleware — NFR-04)
- * Mengambil seluruh daftar aspirasi masuk diurutkan dari yang terbaru,
- * dengan dukungan pencarian kata kunci (q) dan filter fakultas opsional.
+ * Mengambil seluruh daftar aspirasi masuk beserta status tampil_publik & urutan_publik.
  */
 export async function listAdminAspirasi(req, res, next) {
   try {
@@ -254,13 +277,18 @@ export async function listAdminAspirasi(req, res, next) {
 
     const [{ rows }, { rows: countRows }] = await Promise.all([
       query(
-        `SELECT ${SELECT_ASPIRASI}
+        `SELECT ${SELECT_ASPIRASI_ADMIN}
          FROM aspirasi
          ${where}
          ORDER BY created_at DESC, id DESC`,
         params
       ),
-      query('SELECT COUNT(*)::int AS total_semua FROM aspirasi'),
+      query(
+        `SELECT
+           COUNT(*)::int AS total_semua,
+           COUNT(*) FILTER (WHERE tampil_publik = TRUE)::int AS total_publik
+         FROM aspirasi`
+      ),
     ]);
 
     return res.status(200).json({
@@ -269,6 +297,7 @@ export async function listAdminAspirasi(req, res, next) {
       meta: {
         total: rows.length,
         totalSemua: countRows[0]?.total_semua ?? rows.length,
+        totalPublik: countRows[0]?.total_publik ?? 0,
       },
     });
   } catch (err) {
@@ -278,7 +307,6 @@ export async function listAdminAspirasi(req, res, next) {
 
 /**
  * GET /api/admin/aspirasi/:id (Terproteksi authMiddleware — NFR-04)
- * Mengambil detail lengkap satu aspirasi masuk berdasarkan ID.
  */
 export async function getAdminAspirasiById(req, res, next) {
   try {
@@ -291,7 +319,7 @@ export async function getAdminAspirasiById(req, res, next) {
     }
 
     const { rows } = await query(
-      `SELECT ${SELECT_ASPIRASI} FROM aspirasi WHERE id = $1`,
+      `SELECT ${SELECT_ASPIRASI_ADMIN} FROM aspirasi WHERE id = $1`,
       [id]
     );
 
@@ -312,8 +340,120 @@ export async function getAdminAspirasiById(req, res, next) {
 }
 
 /**
+ * PATCH /api/admin/aspirasi/:id/publik (Terproteksi authMiddleware & CSRF)
+ * Mengaktifkan atau menonaktifkan tampilan aspirasi terpilih pada halaman publik.
+ */
+export async function updatePublikStatusAspirasi(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'ID aspirasi tidak valid.',
+      });
+    }
+
+    if (typeof req.body?.tampil_publik !== 'boolean') {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Status tampil_publik harus berupa nilai boolean (true/false).',
+      });
+    }
+
+    const tampilPublik = req.body.tampil_publik;
+
+    const { rows: existingRows } = await query(
+      'SELECT id, tampil_publik, urutan_publik FROM aspirasi WHERE id = $1',
+      [id]
+    );
+    if (existingRows.length === 0) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Data aspirasi tidak ditemukan.',
+      });
+    }
+
+    let nextUrutan = 0;
+    if (tampilPublik) {
+      if (
+        Number.isInteger(Number(req.body?.urutan_publik)) &&
+        Number(req.body.urutan_publik) > 0
+      ) {
+        nextUrutan = Number(req.body.urutan_publik);
+      } else if (existingRows[0].tampil_publik && existingRows[0].urutan_publik > 0) {
+        nextUrutan = existingRows[0].urutan_publik;
+      } else {
+        const { rows: maxRows } = await query(
+          'SELECT COALESCE(MAX(urutan_publik), 0)::int AS max_urutan FROM aspirasi WHERE tampil_publik = TRUE'
+        );
+        nextUrutan = (maxRows[0]?.max_urutan || 0) + 1;
+      }
+    }
+
+    const { rows } = await query(
+      `UPDATE aspirasi
+       SET tampil_publik = $1, urutan_publik = $2
+       WHERE id = $3
+       RETURNING ${SELECT_ASPIRASI_ADMIN}`,
+      [tampilPublik, nextUrutan, id]
+    );
+
+    return res.status(200).json({
+      status: 'ok',
+      message: tampilPublik
+        ? 'Aspirasi berhasil ditampilkan ke Web Publik (tanpa identitas pengirim).'
+        : 'Aspirasi telah disembunyikan dari Web Publik.',
+      data: rows[0],
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * PUT /api/admin/aspirasi/urutan-publik (Terproteksi authMiddleware & CSRF)
+ * Mengatur urutan tampil aspirasi yang sedang dipublikasikan di Web Publik.
+ */
+export async function reorderPublikAspirasi(req, res, next) {
+  const orderedIds = req.body?.orderedIds;
+  if (
+    !Array.isArray(orderedIds) ||
+    orderedIds.length === 0 ||
+    !orderedIds.every((val) => parseId(val) !== null)
+  ) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Daftar urutan ID aspirasi tidak valid.',
+    });
+  }
+
+  const cleanIds = orderedIds.map((val) => Number(val));
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    for (let idx = 0; idx < cleanIds.length; idx += 1) {
+      await client.query(
+        'UPDATE aspirasi SET urutan_publik = $1 WHERE id = $2 AND tampil_publik = TRUE',
+        [idx + 1, cleanIds[idx]]
+      );
+    }
+    await client.query('COMMIT');
+
+    return res.status(200).json({
+      status: 'ok',
+      message: 'Urutan tampilan aspirasi di Web Publik berhasil diperbarui.',
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return next(err);
+  } finally {
+    client.release();
+  }
+}
+
+/**
  * DELETE /api/admin/aspirasi/:id (Terproteksi authMiddleware & CSRF — NFR-04)
- * Menghapus data aspirasi yang tidak relevan atau terindikasi spam.
  */
 export async function deleteAdminAspirasi(req, res, next) {
   try {

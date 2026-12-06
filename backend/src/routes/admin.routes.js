@@ -43,6 +43,8 @@ import {
   deleteAdminAspirasi,
   getAdminAspirasiById,
   listAdminAspirasi,
+  reorderPublikAspirasi,
+  updatePublikStatusAspirasi,
 } from '../controllers/aspirasi.controller.js';
 import adminAccountRoutes from './adminAccount.routes.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
@@ -114,7 +116,9 @@ router.delete('/berita/:id', deleteBerita);
 
 // FR-ADM-06 — Kelola Aspirasi & Masukan (Anggota 3 — Terproteksi NFR-04)
 router.get('/aspirasi', listAdminAspirasi);
+router.put('/aspirasi/urutan-publik', reorderPublikAspirasi);
 router.get('/aspirasi/:id', getAdminAspirasiById);
+router.patch('/aspirasi/:id/publik', updatePublikStatusAspirasi);
 router.delete('/aspirasi/:id', deleteAdminAspirasi);
 
 export default router;

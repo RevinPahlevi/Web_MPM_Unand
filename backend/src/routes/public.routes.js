@@ -16,7 +16,10 @@ import {
   getPublicBeritaById,
   listPublicBerita,
 } from '../controllers/berita.controller.js';
-import { createPublicAspirasi } from '../controllers/aspirasi.controller.js';
+import {
+  createPublicAspirasi,
+  listPublicCuratedAspirasi,
+} from '../controllers/aspirasi.controller.js';
 
 const router = Router();
 
@@ -39,9 +42,10 @@ router.get('/kepengurusan', listKepengurusan);
 router.get('/unit-kepengurusan', listUnits);
 router.get('/periode-kepengurusan', listPeriode);
 
-// FR-PUB-05 — Form Aspirasi & Masukan (Anggota 3)
-// NFR-04: Hanya metode POST yang dibuka di rute publik; data aspirasi & identitas
-// pengirim tidak pernah diekspos melalui endpoint GET publik mana pun.
+// FR-PUB-05 — Form & Daftar Aspirasi Terpilih (Anggota 3)
+// NFR-04: GET /aspirasi hanya mengembalikan aspirasi yang dipilih Admin (tampil_publik = TRUE)
+// dan hanya berisi (id, subjek, isi_aspirasi, created_at) tanpa nama/kontak/fakultas pengirim.
+router.get('/aspirasi', listPublicCuratedAspirasi);
 router.post('/aspirasi', createPublicAspirasi);
 
 export default router;

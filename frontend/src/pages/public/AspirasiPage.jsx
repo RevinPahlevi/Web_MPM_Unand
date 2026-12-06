@@ -1,17 +1,22 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FieldError, FieldLabel } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { getErrorMessage } from '../../services/api';
-import { submitPublicAspirasi } from '../../services/aspirasiService';
+import {
+  getPublicAspirasi,
+  submitPublicAspirasi,
+} from '../../services/aspirasiService';
 import {
   DAFTAR_FAKULTAS_UNAND,
   DAFTAR_TOPIK_ASPIRASI,
 } from '../../utils/aspirasiConstants';
+import { formatTanggalBerita } from '../../utils/beritaHelper';
 import { inputClass } from '../../utils/formStyles';
 
-// FR-PUB-05 — Halaman Form Aspirasi & Masukan Mahasiswa (Anggota 3)
-// NFR-04 — Data aspirasi & identitas pengirim tidak pernah ditampilkan ke publik.
+// FR-PUB-05 — Halaman Form Aspirasi & Daftar Aspirasi Terpilih (Anggota 3)
+// NFR-04 — Daftar aspirasi di bawah hanya menampilkan aspirasi yang dipilih Admin
+// dengan memuat subjek, isi aspirasi, dan tanggal kirim (tanpa nama/kontak pengirim).
 
 const INITIAL_FORM = {
   nama_pengirim: '',
@@ -48,6 +53,72 @@ function formatWaktuKirim(value) {
   })} WIB`;
 }
 
+function pickSubjekIcon(subjek = '') {
+  const lower = subjek.toLowerCase();
+  if (lower.includes('akademik') || lower.includes('kurikulum')) return 'school';
+  if (lower.includes('ukt') || lower.includes('beasiswa')) return 'payments';
+  if (lower.includes('fasilitas') || lower.includes('sarana')) return 'apartment';
+  if (lower.includes('administrasi')) return 'badge';
+  if (lower.includes('bem') || lower.includes('kinerja')) return 'policy';
+  if (lower.includes('hukum') || lower.includes('legislasi')) return 'gavel';
+  if (lower.includes('ormawa') || lower.includes('ukm')) return 'groups';
+  if (lower.includes('kesehatan') || lower.includes('keamanan')) return 'health_and_safety';
+  return 'forum';
+}
+
+function PublicAspirasiCard({ item }) {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = (item.isi_aspirasi || '').length > 220;
+  const icon = pickSubjekIcon(item.subjek);
+
+  return (
+    <article className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-[0_8px_28px_-14px_rgba(0,53,39,0.1)] hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_16px_36px_-14px_rgba(0,53,39,0.18)] transition-all duration-300 flex flex-col justify-between gap-5">
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/80 leading-snug">
+            <span className="material-symbols-outlined text-[16px] text-emerald-700 shrink-0">
+              {icon}
+            </span>
+            <span>{item.subjek}</span>
+          </span>
+        </div>
+
+        <p
+          className={`text-sm sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-line break-words ${expanded ? '' : 'line-clamp-4'
+            }`}
+        >
+          {item.isi_aspirasi}
+        </p>
+
+        {isLong && (
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="text-xs font-bold text-emerald-700 hover:text-primary inline-flex items-center gap-1"
+          >
+            {expanded ? 'Tampilkan ringkas' : 'Baca selengkapnya'}
+            <span className="material-symbols-outlined text-[15px]">
+              {expanded ? 'expand_less' : 'expand_more'}
+            </span>
+          </button>
+        )}
+      </div>
+
+      <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className="material-symbols-outlined text-[15px] text-emerald-700">
+            calendar_today
+          </span>
+          {formatTanggalBerita(item.created_at)}
+        </span>
+        <span className="text-[11px] font-semibold text-emerald-800/80">
+          Aspirasi Mahasiswa
+        </span>
+      </div>
+    </article>
+  );
+}
+
 export default function AspirasiPage() {
   const confirmationRef = useRef(null);
 
@@ -56,6 +127,40 @@ export default function AspirasiPage() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState(null);
+
+  const [publikList, setPublikList] = useState([]);
+  const [loadingPublik, setLoadingPublik] = useState(true);
+  const [subjekFilter, setSubjekFilter] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublicAspirasi()
+      .then((list) => {
+        if (!cancelled) setPublikList(list);
+      })
+      .catch(() => {
+        if (!cancelled) setPublikList([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPublik(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const availableSubjects = useMemo(() => {
+    const unique = new Set(
+      publikList.map((item) => item.subjek).filter(Boolean)
+    );
+    return Array.from(unique);
+  }, [publikList]);
+
+  const filteredPublikList = useMemo(() => {
+    if (!subjekFilter) return publikList;
+    return publikList.filter((item) => item.subjek === subjekFilter);
+  }, [publikList, subjekFilter]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -201,7 +306,7 @@ export default function AspirasiPage() {
       </section>
 
       {/* KONTEN UTAMA */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* KOLOM KIRI / SAMPING: TIPOGRAFI AJAKAN INSPIRATIF */}
           <aside className="lg:col-span-5 lg:sticky lg:top-28">
@@ -249,7 +354,7 @@ export default function AspirasiPage() {
                 <p className="text-sm sm:text-[15px] text-emerald-50/85 leading-relaxed">
                   Setiap perubahan besar di kampus selalu berawal dari satu keberanian
                   untuk bersuara. Sampaikan keresahan, kritik membangun, maupun ide
-                  terbaikmu. Parlemen hadir untuk mendengar dan
+                  terbaikmu dari fakultas mana pun. Parlemen hadir untuk mendengar dan
                   mengawalnya.
                 </p>
 
@@ -504,9 +609,8 @@ export default function AspirasiPage() {
                         <span className="text-rose-600 ml-0.5">*</span>
                       </label>
                       <span
-                        className={`text-[11px] font-medium ${
-                          isiLength > 5000 ? 'text-rose-600 font-bold' : 'text-slate-400'
-                        }`}
+                        className={`text-[11px] font-medium ${isiLength > 5000 ? 'text-rose-600 font-bold' : 'text-slate-400'
+                          }`}
                       >
                         {isiLength.toLocaleString('id-ID')} / 5.000 karakter
                       </span>
@@ -530,7 +634,7 @@ export default function AspirasiPage() {
                         lock
                       </span>
                       <span>
-                        Data pengirim terjaga kerahasiaannya &amp; tidak dipublikasikan.
+                        Identitas pengirim terjaga kerahasiaannya &amp; tidak ditampilkan di publik.
                       </span>
                     </div>
 
@@ -559,6 +663,86 @@ export default function AspirasiPage() {
             )}
           </div>
         </div>
+
+        {/* DAFTAR ASPIRASI TERPILIH (TANPA NAMA PENGIRIM) */}
+        <section className="pt-4 border-t border-slate-200/80 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                Suara Mahasiswa Terpilih
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Aspirasi yang Telah Masuk
+              </h2>
+              <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
+                Aspirasi dan masukan mahasiswa yang telah dihimpun parlemen. Demi
+                menjaga privasi, identitas pengirim tidak ditampilkan.
+              </p>
+            </div>
+
+            {availableSubjects.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSubjekFilter('')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${!subjekFilter
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                    }`}
+                >
+                  Semua Topik
+                </button>
+                {availableSubjects.map((subj) => {
+                  const active = subjekFilter === subj;
+                  return (
+                    <button
+                      key={subj}
+                      type="button"
+                      onClick={() => setSubjekFilter(subj)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${active
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                        }`}
+                    >
+                      {subj}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {loadingPublik ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-48 bg-white rounded-3xl border border-slate-200/80"
+                />
+              ))}
+            </div>
+          ) : filteredPublikList.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-10 text-center">
+              <span className="material-symbols-outlined text-[36px] text-slate-300">
+                forum
+              </span>
+              <p className="mt-2 text-sm font-semibold text-slate-600">
+                Belum ada aspirasi terpilih yang ditampilkan saat ini.
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Sampaikan aspirasimu melalui formulir di atas untuk ikut mendorong
+                perubahan bersama!
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredPublikList.map((item) => (
+                <PublicAspirasiCard key={item.id} item={item} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
