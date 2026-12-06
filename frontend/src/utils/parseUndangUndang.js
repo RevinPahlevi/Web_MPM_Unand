@@ -224,7 +224,7 @@ export function parseFromFileName(fileName = '') {
 export function parseUndangUndang(rawText = '', fileName = '') {
   const text = normalizeText(rawText);
   const fallback = parseFromFileName(fileName);
-  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '', jenis: '' };
+  const result = { judul: '', nomor_peraturan: '', tahun: '', deskripsi: '', jenis: '', fakultas: '' };
 
   if (text.length >= 50) {
     const vocab = buildVocabulary(text);
@@ -233,10 +233,16 @@ export function parseUndangUndang(rawText = '', fileName = '') {
     const isUUD = jenis === 'UUD';
     result.jenis = jenis;
 
+    // Lingkup: produk hukum fakultas/negara bagian, mis. "... FAKULTAS PETERNAKAN UNIVERSITAS ANDALAS"
+    const pembuka = header.split(/\bTENTANG\b/i)[0];
+    const fak = pembuka.match(/\bFAKULTAS\s+([A-Z][A-Z ,&-]*?)(?=\s+(?:UNIVERSITAS|NOMOR|NO\b|TAHUN\b)|\s*$)/i);
+    if (fak) result.fakultas = toTitleCase(`Fakultas ${fak[1].replace(/[,\s]+$/, '')}`);
+    const lingkupLabel = result.fakultas ? `KM ${result.fakultas}` : 'KM UNAND';
+
     // Nomor & tahun
     const nomor = extractNomor(header);
     if (isUUD) {
-      result.nomor_peraturan = 'UUD KM UNAND';
+      result.nomor_peraturan = `UUD ${lingkupLabel}`;
     } else if (nomor) {
       // Nomor bergaya surat (sudah memuat jenis & tahun) ditulis apa adanya
       result.nomor_peraturan = nomor.lengkap
@@ -254,7 +260,10 @@ export function parseUndangUndang(rawText = '', fileName = '') {
       const t = header.match(/\bTENTANG\s+(.+)$/i);
       if (t) {
         subject = t[1].trim();
-        result.judul = `${JENIS[jenis].judul} tentang ${toTitleCase(subject)}`;
+        const awalan = result.fakultas && jenis === 'UU'
+          ? `Undang-Undang ${lingkupLabel}`
+          : JENIS[jenis].judul;
+        result.judul = `${awalan} tentang ${toTitleCase(subject)}`;
       }
     }
 

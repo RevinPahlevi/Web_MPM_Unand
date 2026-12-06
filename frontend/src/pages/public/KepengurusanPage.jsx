@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { getErrorMessage } from '../../services/api';
 import {
   getPublicKepengurusan,
+  getPublicPeriode,
   getPublicUnits,
+  labelPeriode,
 } from '../../services/kepengurusanService';
 import { resolveMediaUrl } from '../../utils/berandaParser';
 import { labelSingkat, susunStruktur } from '../../utils/strukturKepengurusan';
@@ -246,23 +249,41 @@ function LembagaCard({ node }) {
 }
 
 export default function KepengurusanPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [units, setUnits] = useState([]);
+  const [periodeList, setPeriodeList] = useState([]);
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Periode terpilih: ?periode=id, atau periode aktif / terbaru
+  const periodeAktif = periodeList.find((p) => p.aktif) || periodeList[0] || null;
+  const periodeId = Number(searchParams.get('periode')) || periodeAktif?.id || null;
+  const periode = periodeList.find((p) => p.id === periodeId) || null;
+
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([getPublicUnits(), getPublicKepengurusan()])
-      .then(([unitData, pengurusData]) => {
-        if (cancelled) return;
+    Promise.all([getPublicUnits(), getPublicPeriode()])
+      .then(([unitData, periodeData]) => {
         setUnits(unitData);
-        setList(pengurusData);
+        setPeriodeList(periodeData);
+        if (periodeData.length === 0) setLoading(false);
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(getErrorMessage(err, 'Gagal memuat data kepengurusan.'));
-        }
+        setError(getErrorMessage(err, 'Gagal memuat data kepengurusan.'));
+        setLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!periodeId) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    getPublicKepengurusan(periodeId)
+      .then((data) => {
+        if (!cancelled) setList(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err, 'Gagal memuat data kepengurusan.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -270,7 +291,7 @@ export default function KepengurusanPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [periodeId]);
 
   const { roots, tanpaUnit } = useMemo(() => susunStruktur(units, list), [units, list]);
 
@@ -291,13 +312,59 @@ export default function KepengurusanPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm sm:text-base text-emerald-50/85 leading-relaxed">
             Susunan pimpinan, alat kelengkapan, dan pengurus Majelis
-            Permusyawaratan Mahasiswa KM Universitas Andalas periode aktif.
+            Permusyawaratan Mahasiswa KM Universitas Andalas dari periode ke periode.
           </p>
+
+          {periodeList.length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-emerald-100/80 mr-1">Periode:</span>
+              {periodeList.map((p) => {
+                const active = p.id === periodeId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() =>
+                      setSearchParams(p.id === periodeAktif?.id ? {} : { periode: String(p.id) })
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      active
+                        ? 'bg-white text-primary border-white'
+                        : 'bg-white/10 text-white border-white/25 hover:bg-white/20'
+                    }`}
+                  >
+                    {p.nama}
+                    {p.aktif && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[9px] uppercase tracking-wide ${
+                          active ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-400/30 text-white'
+                        }`}
+                      >
+                        Aktif
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
         {error && <NotificationBanner type="error" message={error} />}
+
+        {periode && !periode.aktif && (
+          <NotificationBanner
+            type="info"
+            title={`Arsip ${labelPeriode(periode)}`}
+            message={`Anda sedang melihat susunan kepengurusan ${labelPeriode(periode)}${
+              periode.tahun_selesai && periode.tahun_selesai !== periode.tahun_mulai
+                ? ` (${periode.tahun_mulai}–${periode.tahun_selesai})`
+                : ''
+            }. Pilih periode aktif untuk melihat pengurus saat ini.`}
+          />
+        )}
 
         {loading ? (
           <div className="space-y-8 animate-pulse">
@@ -308,13 +375,13 @@ export default function KepengurusanPage() {
               ))}
             </div>
           </div>
-        ) : !error && roots.length === 0 && tanpaUnit.length === 0 ? (
+        ) : !error && list.length === 0 ? (
           <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center">
             <span className="material-symbols-outlined text-[40px] text-slate-300">
               group_off
             </span>
             <p className="mt-2 font-semibold text-slate-700">
-              Data kepengurusan belum tersedia.
+              Data kepengurusan {periode ? labelPeriode(periode) : ''} belum tersedia.
             </p>
           </div>
         ) : (

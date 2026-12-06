@@ -3,11 +3,19 @@ import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
 
 // FR-PUB-02 & FR-ADM-03 — Undang-Undang / Produk Hukum MPM KM UNAND (Anggota 2)
 
+// kategori_* = bentuk peraturan (UUD, UU, TAP MPM, Keputusan MPM)
+// lingkup_*  = KM UNAND atau fakultas/negara bagian
 const BASE_SELECT = `
   SELECT u.id, u.judul, u.nomor_peraturan, u.tahun, u.deskripsi, u.file_url,
-         u.created_at, u.kategori_id, k.nama AS kategori_nama
+         u.created_at, u.dicabut,
+         u.kategori_id, k.nama AS kategori_nama,
+         u.lingkup_id, l.nama AS lingkup_nama, l.singkatan AS lingkup_singkatan,
+         l.jenis AS lingkup_jenis
   FROM undang_undang u
-  LEFT JOIN kategori_produk_hukum k ON k.id = u.kategori_id`;
+  LEFT JOIN kategori_produk_hukum k ON k.id = u.kategori_id
+  LEFT JOIN lingkup_produk_hukum l ON l.id = u.lingkup_id`;
+
+const parseBool = (v) => v === true || v === 'true' || v === '1' || v === 'on';
 
 function parseId(rawId) {
   const id = Number(rawId);
@@ -15,7 +23,7 @@ function parseId(rawId) {
 }
 
 async function validatePayload(body) {
-  const { judul, nomor_peraturan, tahun, deskripsi, kategori_id } = body || {};
+  const { judul, nomor_peraturan, tahun, deskripsi, kategori_id, lingkup_id, dicabut } = body || {};
   const errors = [];
 
   const judulStr = String(judul ?? '').trim();
@@ -23,6 +31,7 @@ async function validatePayload(body) {
   const deskripsiStr = String(deskripsi ?? '').trim();
   const tahunNum = Number(tahun);
   const kategoriId = parseId(kategori_id);
+  const lingkupId = parseId(lingkup_id);
 
   if (!judulStr) errors.push('Judul wajib diisi.');
   else if (judulStr.length > 255) errors.push('Judul maksimal 255 karakter.');
@@ -37,10 +46,17 @@ async function validatePayload(body) {
   if (!deskripsiStr) errors.push('Deskripsi wajib diisi.');
 
   if (!kategoriId) {
-    errors.push('Kategori wajib dipilih.');
+    errors.push('Bentuk peraturan wajib dipilih.');
   } else {
     const { rows } = await query('SELECT 1 FROM kategori_produk_hukum WHERE id = $1', [kategoriId]);
-    if (rows.length === 0) errors.push('Kategori tidak ditemukan. Muat ulang halaman.');
+    if (rows.length === 0) errors.push('Bentuk peraturan tidak ditemukan. Muat ulang halaman.');
+  }
+
+  if (!lingkupId) {
+    errors.push('Lingkup (KM UNAND/fakultas) wajib dipilih.');
+  } else {
+    const { rows } = await query('SELECT 1 FROM lingkup_produk_hukum WHERE id = $1', [lingkupId]);
+    if (rows.length === 0) errors.push('Lingkup tidak ditemukan. Muat ulang halaman.');
   }
 
   return {
@@ -51,6 +67,8 @@ async function validatePayload(body) {
       tahun: tahunNum,
       deskripsi: deskripsiStr,
       kategori_id: kategoriId,
+      lingkup_id: lingkupId,
+      dicabut: parseBool(dicabut),
     },
   };
 }
@@ -82,21 +100,46 @@ export async function listUndangUndang(req, res, next) {
       conditions.push(`u.tahun = $${params.length}`);
     }
 
-    const kategoriId = parseId(req.query.kategori);
-    if (kategoriId) {
-      params.push(kategoriId);
-      conditions.push(`u.kategori_id = $${params.length}`);
-    }
+    // Filter yang juga membatasi pilihan tahun
+    const scope = [];
+    const scopeParams = [];
+    const addScope = (sql, value) => {
+      params.push(value);
+      conditions.push(sql.replace('?', `$${params.length}`));
+      scopeParams.push(value);
+      scope.push(sql.replace('?', `$${scopeParams.length}`));
+    };
+
+    // ?bentuk= (alias lama: ?kategori=)
+    const bentukId = parseId(req.query.bentuk ?? req.query.kategori);
+    if (bentukId) addScope('u.kategori_id = ?', bentukId);
+
+    const lingkupId = parseId(req.query.lingkup);
+    if (lingkupId) addScope('u.lingkup_id = ?', lingkupId);
+
+    // ?lingkup_jenis=universitas|fakultas
+    const jenis = String(req.query.lingkup_jenis ?? '');
+    if (['universitas', 'fakultas'].includes(jenis)) addScope('l.jenis = ?', jenis);
+
+    // ?status=berlaku|dicabut (default: semua)
+    const status = String(req.query.status ?? '');
+    if (status === 'berlaku') addScope('u.dicabut = ?', false);
+    if (status === 'dicabut') addScope('u.dicabut = ?', true);
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const tahunWhere = scope.length ? `WHERE ${scope.join(' AND ')}` : '';
 
-    // Daftar tahun mengikuti kategori terpilih (bila ada)
-    const tahunWhere = kategoriId ? 'WHERE kategori_id = $1' : '';
     const [{ rows }, { rows: tahunRows }] = await Promise.all([
-      query(`${BASE_SELECT} ${where} ORDER BY u.tahun DESC, u.created_at DESC, u.id DESC`, params),
       query(
-        `SELECT DISTINCT tahun FROM undang_undang ${tahunWhere} ORDER BY tahun DESC`,
-        kategoriId ? [kategoriId] : []
+        `${BASE_SELECT} ${where}
+         ORDER BY u.dicabut ASC, u.tahun DESC, u.created_at DESC, u.id DESC`,
+        params
+      ),
+      query(
+        `SELECT DISTINCT u.tahun FROM undang_undang u
+         LEFT JOIN lingkup_produk_hukum l ON l.id = u.lingkup_id
+         ${tahunWhere} ORDER BY u.tahun DESC`,
+        scopeParams
       ),
     ]);
 
@@ -144,8 +187,9 @@ export async function createUndangUndang(req, res, next) {
     }
 
     const { rows } = await query(
-      `INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url, kategori_id)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO undang_undang
+         (judul, nomor_peraturan, tahun, deskripsi, file_url, kategori_id, lingkup_id, dicabut)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id`,
       [
         values.judul,
@@ -154,6 +198,8 @@ export async function createUndangUndang(req, res, next) {
         values.deskripsi,
         req.file.publicUrl,
         values.kategori_id,
+        values.lingkup_id,
+        values.dicabut,
       ]
     );
 
@@ -193,8 +239,8 @@ export async function updateUndangUndang(req, res, next) {
     await query(
       `UPDATE undang_undang
        SET judul = $1, nomor_peraturan = $2, tahun = $3, deskripsi = $4,
-           file_url = $5, kategori_id = $6
-       WHERE id = $7`,
+           file_url = $5, kategori_id = $6, lingkup_id = $7, dicabut = $8
+       WHERE id = $9`,
       [
         values.judul,
         values.nomor_peraturan,
@@ -202,6 +248,8 @@ export async function updateUndangUndang(req, res, next) {
         values.deskripsi,
         newFileUrl || existing.file_url,
         values.kategori_id,
+        values.lingkup_id,
+        values.dicabut,
         id,
       ]
     );
@@ -240,6 +288,22 @@ export async function deleteUndangUndang(req, res, next) {
     await deleteLocalFile(rows[0].file_url);
 
     return res.status(200).json({ status: 'ok', message: 'Dokumen berhasil dihapus.' });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET ringkasan jumlah dokumen per lingkup × bentuk × status, untuk tampilan folder.
+ */
+export async function ringkasanProdukHukum(_req, res, next) {
+  try {
+    const { rows } = await query(
+      `SELECT lingkup_id, kategori_id, dicabut, COUNT(*)::int AS jumlah
+       FROM undang_undang
+       GROUP BY lingkup_id, kategori_id, dicabut`
+    );
+    return res.status(200).json({ status: 'ok', data: rows });
   } catch (err) {
     return next(err);
   }

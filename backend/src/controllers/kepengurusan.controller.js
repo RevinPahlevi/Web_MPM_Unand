@@ -1,9 +1,10 @@
 import { query } from '../config/db.js';
 import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
+import { resolveDefaultPeriodeId } from './periodeKepengurusan.controller.js';
 
 // FR-PUB-04 & FR-ADM-05 — Struktur Kepengurusan MPM KM UNAND (Anggota 2)
 
-const SELECT_COLUMNS = 'id, nama_lengkap, jabatan, divisi_komisi, unit_id, foto_url';
+const SELECT_COLUMNS = 'id, nama_lengkap, jabatan, divisi_komisi, unit_id, periode_id, foto_url';
 
 function parseId(rawId) {
   const id = Number(rawId);
@@ -15,12 +16,13 @@ function parseId(rawId) {
  * kolom divisi_komisi otomatis diisi nama unit tersebut.
  */
 async function validatePayload(body) {
-  const { nama_lengkap, jabatan, unit_id } = body || {};
+  const { nama_lengkap, jabatan, unit_id, periode_id } = body || {};
   const errors = [];
 
   const nama = String(nama_lengkap ?? '').trim();
   const jabatanStr = String(jabatan ?? '').trim();
   const unitId = parseId(unit_id);
+  const periodeId = parseId(periode_id);
 
   if (!nama) errors.push('Nama lengkap wajib diisi.');
   else if (nama.length > 150) errors.push('Nama lengkap maksimal 150 karakter.');
@@ -37,12 +39,20 @@ async function validatePayload(body) {
     else unitNama = rows[0].nama;
   }
 
+  if (!periodeId) {
+    errors.push('Periode kepengurusan wajib dipilih.');
+  } else {
+    const { rows } = await query('SELECT 1 FROM periode_kepengurusan WHERE id = $1', [periodeId]);
+    if (rows.length === 0) errors.push('Periode tidak ditemukan. Muat ulang halaman.');
+  }
+
   return {
     errors,
     values: {
       nama_lengkap: nama,
       jabatan: jabatanStr,
       unit_id: unitId,
+      periode_id: periodeId,
       divisi_komisi: unitNama,
     },
   };
@@ -57,15 +67,21 @@ async function findById(id) {
 }
 
 /**
- * GET seluruh pengurus. Urutan: per bidang/komisi, lalu urutan input (id),
- * sehingga admin dapat mengatur urutan tampil dengan urutan penambahan data.
+ * GET pengurus satu periode (?periode=id). Tanpa parameter: periode aktif
+ * (atau periode terbaru bila belum ada yang aktif).
  */
-export async function listKepengurusan(_req, res, next) {
+export async function listKepengurusan(req, res, next) {
   try {
-    const { rows } = await query(
-      `SELECT ${SELECT_COLUMNS} FROM kepengurusan ORDER BY unit_id ASC NULLS LAST, id ASC`
-    );
-    return res.status(200).json({ status: 'ok', data: rows });
+    const periodeId = parseId(req.query.periode) || (await resolveDefaultPeriodeId());
+    const { rows } = periodeId
+      ? await query(
+          `SELECT ${SELECT_COLUMNS} FROM kepengurusan
+           WHERE periode_id = $1
+           ORDER BY unit_id ASC NULLS LAST, id ASC`,
+          [periodeId]
+        )
+      : { rows: [] };
+    return res.status(200).json({ status: 'ok', data: rows, meta: { periode_id: periodeId } });
   } catch (err) {
     return next(err);
   }
@@ -80,14 +96,15 @@ export async function createKepengurusan(req, res, next) {
     }
 
     const { rows } = await query(
-      `INSERT INTO kepengurusan (nama_lengkap, jabatan, divisi_komisi, unit_id, foto_url)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO kepengurusan (nama_lengkap, jabatan, divisi_komisi, unit_id, periode_id, foto_url)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING ${SELECT_COLUMNS}`,
       [
         values.nama_lengkap,
         values.jabatan,
         values.divisi_komisi,
         values.unit_id,
+        values.periode_id,
         req.file?.publicUrl || '',
       ]
     );
@@ -135,14 +152,16 @@ export async function updateKepengurusan(req, res, next) {
 
     const { rows } = await query(
       `UPDATE kepengurusan
-       SET nama_lengkap = $1, jabatan = $2, divisi_komisi = $3, unit_id = $4, foto_url = $5
-       WHERE id = $6
+       SET nama_lengkap = $1, jabatan = $2, divisi_komisi = $3, unit_id = $4,
+           periode_id = $5, foto_url = $6
+       WHERE id = $7
        RETURNING ${SELECT_COLUMNS}`,
       [
         values.nama_lengkap,
         values.jabatan,
         values.divisi_komisi,
         values.unit_id,
+        values.periode_id,
         finalFotoUrl,
         id,
       ]

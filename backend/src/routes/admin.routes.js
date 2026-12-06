@@ -17,11 +17,15 @@ import {
   updateKepengurusan,
 } from '../controllers/kepengurusan.controller.js';
 import {
-  createKategori,
-  deleteKategori,
-  listKategori,
-  updateKategori,
+  bentukController,
+  lingkupController,
 } from '../controllers/kategoriProdukHukum.controller.js';
+import {
+  createPeriode,
+  deletePeriode,
+  listPeriode,
+  updatePeriode,
+} from '../controllers/periodeKepengurusan.controller.js';
 import {
   createUnit,
   deleteUnit,
@@ -71,11 +75,23 @@ router.post('/undang-undang', uploadPdf('file'), sanitizeRequest, createUndangUn
 router.put('/undang-undang/:id', uploadPdf('file'), sanitizeRequest, updateUndangUndang);
 router.delete('/undang-undang/:id', deleteUndangUndang);
 
-// Kategori produk hukum (Anggota 2)
-router.get('/kategori-produk-hukum', listKategori);
-router.post('/kategori-produk-hukum', createKategori);
-router.put('/kategori-produk-hukum/:id', updateKategori);
-router.delete('/kategori-produk-hukum/:id', deleteKategori);
+// Bentuk peraturan produk hukum: UUD, UU, TAP MPM, Keputusan MPM (Anggota 2)
+router.get('/kategori-produk-hukum', bentukController.list);
+router.post('/kategori-produk-hukum', bentukController.create);
+router.put('/kategori-produk-hukum/:id', bentukController.update);
+router.delete('/kategori-produk-hukum/:id', bentukController.remove);
+
+// Lingkup produk hukum: KM UNAND & fakultas (Anggota 2)
+router.get('/lingkup-produk-hukum', lingkupController.list);
+router.post('/lingkup-produk-hukum', lingkupController.create);
+router.put('/lingkup-produk-hukum/:id', lingkupController.update);
+router.delete('/lingkup-produk-hukum/:id', lingkupController.remove);
+
+// Periode kepengurusan (Anggota 2)
+router.get('/periode-kepengurusan', listPeriode);
+router.post('/periode-kepengurusan', createPeriode);
+router.put('/periode-kepengurusan/:id', updatePeriode);
+router.delete('/periode-kepengurusan/:id', deletePeriode);
 
 // FR-ADM-05 — Kelola Kepengurusan (Anggota 2)
 router.get('/kepengurusan', listKepengurusan);

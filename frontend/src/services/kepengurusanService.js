@@ -7,6 +7,7 @@ function buildFormData(payload) {
   formData.append('nama_lengkap', payload.nama_lengkap);
   formData.append('jabatan', payload.jabatan);
   formData.append('unit_id', String(payload.unit_id ?? ''));
+  formData.append('periode_id', String(payload.periode_id ?? ''));
   if (payload.foto instanceof File) {
     formData.append('foto', payload.foto);
   }
@@ -16,14 +17,52 @@ function buildFormData(payload) {
   return formData;
 }
 
-export async function getPublicKepengurusan() {
-  const { data } = await api.get('/public/kepengurusan');
+/** @param {number|string} [periodeId] tanpa nilai = periode aktif */
+export async function getPublicKepengurusan(periodeId) {
+  const { data } = await api.get('/public/kepengurusan', {
+    params: periodeId ? { periode: periodeId } : {},
+  });
   return data?.data || [];
 }
 
-export async function getAdminKepengurusan() {
-  const { data } = await api.get('/admin/kepengurusan');
+export async function getAdminKepengurusan(periodeId) {
+  const { data } = await api.get('/admin/kepengurusan', {
+    params: periodeId ? { periode: periodeId } : {},
+  });
   return data?.data || [];
+}
+
+// ---- Periode kepengurusan ----
+
+export async function getPublicPeriode() {
+  const { data } = await api.get('/public/periode-kepengurusan');
+  return data?.data || [];
+}
+
+export async function getAdminPeriode() {
+  const { data } = await api.get('/admin/periode-kepengurusan');
+  return data?.data || [];
+}
+
+export async function createPeriode(payload) {
+  const { data } = await api.post('/admin/periode-kepengurusan', payload);
+  return data;
+}
+
+export async function updatePeriode(id, payload) {
+  const { data } = await api.put(`/admin/periode-kepengurusan/${id}`, payload);
+  return data;
+}
+
+export async function deletePeriode(id) {
+  const { data } = await api.delete(`/admin/periode-kepengurusan/${id}`);
+  return data;
+}
+
+/** Label tampilan periode, mis. "Periode 2026" atau "Periode 2025/2026". */
+export function labelPeriode(p) {
+  if (!p) return '';
+  return /periode/i.test(p.nama) ? p.nama : `Periode ${p.nama}`;
 }
 
 export async function createKepengurusan(payload) {

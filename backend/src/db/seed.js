@@ -246,11 +246,20 @@ async function seed() {
         );
         await client.query(
           `
-          INSERT INTO undang_undang (judul, nomor_peraturan, tahun, deskripsi, file_url, kategori_id)
+          INSERT INTO undang_undang
+            (judul, nomor_peraturan, tahun, deskripsi, file_url, kategori_id, lingkup_id)
           VALUES ($1, $2, $3, $4, $5,
-            (SELECT id FROM kategori_produk_hukum WHERE nama = 'UUD & UU KM UNAND'))
+            (SELECT id FROM kategori_produk_hukum WHERE nama = $6),
+            (SELECT id FROM lingkup_produk_hukum WHERE nama = 'KM UNAND'))
           `,
-          [uu.judul, uu.nomor_peraturan, uu.tahun, uu.deskripsi, `/uploads/documents/${filename}`]
+          [
+            uu.judul,
+            uu.nomor_peraturan,
+            uu.tahun,
+            uu.deskripsi,
+            `/uploads/documents/${filename}`,
+            uu.nomor_peraturan.startsWith('UUD') ? 'UUD' : 'UU',
+          ]
         );
       }
       console.log(`[Seeder] Data awal Undang-Undang KM UNAND berhasil dibuat (${DEFAULT_UNDANG_UNDANG.length} dokumen).`);
@@ -267,8 +276,10 @@ async function seed() {
       for (const p of DEFAULT_KEPENGURUSAN) {
         await client.query(
           `
-          INSERT INTO kepengurusan (nama_lengkap, jabatan, divisi_komisi, unit_id, foto_url)
-          SELECT $1, $2, u.nama, u.id, ''
+          INSERT INTO kepengurusan (nama_lengkap, jabatan, divisi_komisi, unit_id, periode_id, foto_url)
+          SELECT $1, $2, u.nama, u.id,
+                 (SELECT id FROM periode_kepengurusan ORDER BY aktif DESC, tahun_mulai DESC LIMIT 1),
+                 ''
           FROM unit_kepengurusan u
           WHERE LOWER(u.nama) = LOWER($3)
           `,

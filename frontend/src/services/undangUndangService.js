@@ -9,6 +9,8 @@ function buildFormData(payload) {
   formData.append('tahun', String(payload.tahun));
   formData.append('deskripsi', payload.deskripsi);
   formData.append('kategori_id', String(payload.kategori_id ?? ''));
+  formData.append('lingkup_id', String(payload.lingkup_id ?? ''));
+  formData.append('dicabut', payload.dicabut ? 'true' : 'false');
   if (payload.file instanceof File) {
     formData.append('file', payload.file);
   }
@@ -72,17 +74,67 @@ export async function deleteKategori(id) {
   return data;
 }
 
+// ---- Lingkup (KM UNAND / fakultas) ----
+
+export async function getPublicLingkup() {
+  const { data } = await api.get('/public/lingkup-produk-hukum');
+  return data?.data || [];
+}
+
+export async function getAdminLingkup() {
+  const { data } = await api.get('/admin/lingkup-produk-hukum');
+  return data?.data || [];
+}
+
+export async function createLingkup(payload) {
+  const { data } = await api.post('/admin/lingkup-produk-hukum', payload);
+  return data;
+}
+
+export async function updateLingkup(id, payload) {
+  const { data } = await api.put(`/admin/lingkup-produk-hukum/${id}`, payload);
+  return data;
+}
+
+export async function deleteLingkup(id) {
+  const { data } = await api.delete(`/admin/lingkup-produk-hukum/${id}`);
+  return data;
+}
+
+/** Jumlah dokumen per lingkup × bentuk × status, untuk tampilan folder. */
+export async function getRingkasanProdukHukum() {
+  const { data } = await api.get('/public/produk-hukum/ringkasan');
+  return data?.data || [];
+}
+
 /**
- * Mencocokkan jenis dokumen hasil pembacaan PDF dengan kategori yang tersedia.
+ * Mencocokkan jenis dokumen hasil pembacaan PDF dengan bentuk peraturan yang tersedia.
  * @param {'UUD'|'UU'|'TAP'|'KEPUTUSAN'|''} jenis
  */
 export function tebakKategori(jenis, kategoriList = []) {
   const pola = {
-    UUD: /\b(uud|uu)\b|undang/i,
-    UU: /\b(uud|uu)\b|undang/i,
+    UUD: /^uud\b|undang-undang dasar/i,
+    UU: /^uu\b|^undang-undang$/i,
     TAP: /\btap\b|ketetapan/i,
     KEPUTUSAN: /keputusan/i,
   }[jenis];
   if (!pola) return null;
-  return kategoriList.find((k) => pola.test(k.nama) && !/dicabut/i.test(k.nama)) || null;
+  return kategoriList.find((k) => pola.test(k.nama)) || null;
+}
+
+/**
+ * Mencocokkan nama fakultas hasil pembacaan PDF dengan daftar lingkup.
+ * Tanpa fakultas → lingkup tingkat universitas (KM UNAND).
+ */
+export function tebakLingkup(fakultas, lingkupList = []) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (fakultas) {
+    const target = norm(fakultas);
+    const found =
+      lingkupList.find((l) => norm(l.nama) === target) ||
+      lingkupList.find((l) => l.jenis === 'fakultas' && target.includes(norm(l.nama))) ||
+      lingkupList.find((l) => l.singkatan && norm(l.singkatan) === target);
+    if (found) return found;
+  }
+  return lingkupList.find((l) => l.jenis === 'universitas') || null;
 }

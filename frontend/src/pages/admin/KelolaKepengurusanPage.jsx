@@ -6,13 +6,19 @@ import FormModal, {
   FieldLabel,
 } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
+import MasterDataModal from '../../components/admin/MasterDataModal';
 import { getErrorMessage } from '../../services/api';
 import {
   createKepengurusan,
+  createPeriode,
   deleteKepengurusan,
+  deletePeriode,
   getAdminKepengurusan,
+  getAdminPeriode,
   getAdminUnits,
+  labelPeriode,
   updateKepengurusan,
+  updatePeriode,
 } from '../../services/kepengurusanService';
 import { resolveMediaUrl } from '../../utils/berandaParser';
 import { inputClass } from '../../utils/formStyles';
@@ -26,7 +32,7 @@ import {
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB, selaras dengan backend
 const FORM_ID = 'form-kepengurusan';
-const EMPTY_FORM = { nama_lengkap: '', jabatan: '', unit_id: '' };
+const EMPTY_FORM = { nama_lengkap: '', jabatan: '', unit_id: '', periode_id: '' };
 const INDENT = '    ';
 
 function getInitials(name) {
@@ -57,6 +63,9 @@ function Avatar({ src, name, size = 'w-12 h-12' }) {
 export default function KelolaKepengurusanPage() {
   const [list, setList] = useState([]);
   const [units, setUnits] = useState([]);
+  const [periodeList, setPeriodeList] = useState([]);
+  const [periodeId, setPeriodeId] = useState(null);
+  const [periodeModalOpen, setPeriodeModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(null);
 
@@ -72,11 +81,22 @@ export default function KelolaKepengurusanPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const loadPeriode = useCallback(async () => {
+    const data = await getAdminPeriode();
+    setPeriodeList(data);
+    // Pertahankan pilihan bila masih ada; jika tidak, pilih periode aktif/terbaru
+    setPeriodeId((current) =>
+      data.some((p) => p.id === current) ? current : (data.find((p) => p.aktif) || data[0])?.id ?? null
+    );
+    return data;
+  }, []);
+
   const loadList = useCallback(async () => {
+    if (!periodeId) return;
     setLoading(true);
     try {
       const [pengurusData, unitData] = await Promise.all([
-        getAdminKepengurusan(),
+        getAdminKepengurusan(periodeId),
         getAdminUnits(),
       ]);
       setList(pengurusData);
@@ -90,11 +110,28 @@ export default function KelolaKepengurusanPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [periodeId]);
+
+  useEffect(() => {
+    loadPeriode()
+      .then((data) => {
+        if (data.length === 0) setLoading(false);
+      })
+      .catch((err) => {
+        setLoading(false);
+        setNotification({
+          type: 'error',
+          title: 'Gagal Memuat Data',
+          message: getErrorMessage(err, 'Tidak dapat memuat daftar periode.'),
+        });
+      });
+  }, [loadPeriode]);
 
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  const periode = periodeList.find((p) => p.id === periodeId) || null;
 
   useEffect(() => {
     return () => {
@@ -131,6 +168,7 @@ export default function KelolaKepengurusanPage() {
     setForm({
       ...EMPTY_FORM,
       unit_id: typeof unitId === 'number' ? String(unitId) : '',
+      periode_id: periodeId ? String(periodeId) : '',
     });
     resetFoto();
     setFieldErrors({});
@@ -143,6 +181,7 @@ export default function KelolaKepengurusanPage() {
       nama_lengkap: item.nama_lengkap,
       jabatan: item.jabatan,
       unit_id: item.unit_id ? String(item.unit_id) : '',
+      periode_id: item.periode_id ? String(item.periode_id) : '',
     });
     resetFoto();
     setFieldErrors({});
@@ -191,6 +230,7 @@ export default function KelolaKepengurusanPage() {
     if (!form.nama_lengkap.trim()) errors.nama_lengkap = 'Nama lengkap wajib diisi.';
     if (!form.jabatan.trim()) errors.jabatan = 'Jabatan wajib diisi.';
     if (!form.unit_id) errors.unit_id = 'Unit/komisi wajib dipilih.';
+    if (!form.periode_id) errors.periode_id = 'Periode wajib dipilih.';
     return errors;
   };
 
@@ -271,12 +311,20 @@ export default function KelolaKepengurusanPage() {
               Kelola Kepengurusan
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Tambah, ubah, dan hapus data pengurus per unit/komisi. Urutan dalam
-              tiap unit otomatis berdasarkan jabatan. Daftar unit dan strukturnya
-              dapat diatur melalui menu Kelola Unit.
+              Kelola pengurus per periode kepengurusan dan per unit/komisi. Urutan
+              dalam tiap unit otomatis berdasarkan jabatan. Periode sebelumnya tetap
+              tersimpan sebagai arsip dan dapat dilihat publik.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPeriodeModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]">date_range</span>
+              Kelola Periode
+            </button>
             <Link
               to="/admin/kepengurusan/unit"
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
@@ -287,7 +335,8 @@ export default function KelolaKepengurusanPage() {
             <button
               type="button"
               onClick={() => openCreate()}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-semibold shadow-md shadow-emerald-900/20 hover:-translate-y-0.5 transition-all"
+              disabled={!periodeId}
+              className="disabled:opacity-50 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-semibold shadow-md shadow-emerald-900/20 hover:-translate-y-0.5 transition-all"
             >
               <span className="material-symbols-outlined text-[20px]">person_add</span>
               Tambah Pengurus
@@ -305,7 +354,60 @@ export default function KelolaKepengurusanPage() {
         />
       )}
 
-      {loading ? (
+      {/* PEMILIH PERIODE */}
+      {periodeList.length === 0 && !loading ? (
+        <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
+          <span className="material-symbols-outlined text-[40px] text-slate-300">date_range</span>
+          <p className="mt-2 text-sm font-semibold text-slate-600">
+            Belum ada periode kepengurusan. Klik &ldquo;Kelola Periode&rdquo; untuk menambahkan.
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1">
+            Periode
+          </span>
+          {periodeList.map((p) => {
+            const active = p.id === periodeId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriodeId(p.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                }`}
+              >
+                {p.nama}
+                {p.aktif && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase ${
+                      active ? 'bg-emerald-400/30 text-white' : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    Aktif
+                  </span>
+                )}
+                <span className={active ? 'text-emerald-100' : 'text-slate-400'}>
+                  {p.jumlah_pengurus}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {periode && !periode.aktif && (
+        <NotificationBanner
+          type="info"
+          title={`Mengelola arsip ${labelPeriode(periode)}`}
+          message="Periode ini bukan periode aktif. Perubahan tetap tampil di halaman publik saat pengunjung memilih periode ini."
+        />
+      )}
+
+      {periodeList.length === 0 ? null : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-24 bg-white border border-slate-200 rounded-3xl" />
@@ -451,6 +553,28 @@ export default function KelolaKepengurusanPage() {
           </div>
 
           <div>
+            <FieldLabel htmlFor="pengurus-periode" required>
+              Periode
+            </FieldLabel>
+            <select
+              id="pengurus-periode"
+              name="periode_id"
+              value={form.periode_id}
+              onChange={handleChange}
+              className={inputClass(fieldErrors.periode_id)}
+            >
+              <option value="">Pilih periode...</option>
+              {periodeList.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {labelPeriode(p)}
+                  {p.aktif ? ' (aktif)' : ''}
+                </option>
+              ))}
+            </select>
+            <FieldError message={fieldErrors.periode_id} />
+          </div>
+
+          <div>
             <FieldLabel htmlFor="pengurus-nama" required>
               Nama Lengkap
             </FieldLabel>
@@ -516,6 +640,33 @@ export default function KelolaKepengurusanPage() {
           </div>
         </form>
       </FormModal>
+
+      <MasterDataModal
+        isOpen={periodeModalOpen}
+        title="Kelola Periode Kepengurusan"
+        subtitle="Tandai satu periode sebagai aktif; periode lain menjadi arsip."
+        icon="date_range"
+        items={periodeList}
+        fields={[
+          { key: 'nama', label: 'Nama periode', required: true, max: 60, placeholder: 'mis. 2026 atau 2025/2026' },
+          { key: 'tahun_mulai', label: 'Tahun mulai', type: 'number', required: true, width: 'half', placeholder: '2026' },
+          { key: 'tahun_selesai', label: 'Tahun selesai', type: 'number', width: 'half', placeholder: 'Opsional' },
+          { key: 'keterangan', label: 'Keterangan', max: 255, placeholder: 'Opsional, mis. Kabinet …' },
+          { key: 'aktif', label: 'Jadikan periode aktif (tampil default di website)', type: 'checkbox' },
+        ]}
+        badge={(p) => (p.aktif ? 'Aktif' : '')}
+        describe={(p) =>
+          `${p.tahun_mulai}${p.tahun_selesai && p.tahun_selesai !== p.tahun_mulai ? `–${p.tahun_selesai}` : ''} · ${p.jumlah_pengurus} pengurus`
+        }
+        api={{ create: createPeriode, update: updatePeriode, remove: deletePeriode }}
+        addLabel="Tambah Periode"
+        note="Periode yang masih memiliki pengurus tidak dapat dihapus."
+        onClose={() => setPeriodeModalOpen(false)}
+        onChanged={async () => {
+          await loadPeriode();
+          await loadList();
+        }}
+      />
 
       <ConfirmDeleteModal
         isOpen={Boolean(deleteTarget)}

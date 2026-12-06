@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import InstitutionalLogo from '../components/common/InstitutionalLogo';
+import InstagramLink from '../components/common/InstagramLink';
 import { useBeranda } from '../context/BerandaContext';
 import { parseKontak } from '../utils/berandaParser';
 
@@ -295,6 +296,14 @@ export default function PublicLayout() {
                 {item.label}
               </NavLink>
             ))}
+            <InstagramLink
+              iconClassName="w-[18px] h-[18px]"
+              className={`mt-1 px-4 py-2.5 rounded-xl text-sm font-medium inline-flex items-center gap-2 border-t transition-colors ${
+                isDarkBg
+                  ? 'border-white/10 text-emerald-50/90 hover:bg-white/10 hover:text-white'
+                  : 'border-slate-200/70 text-slate-700 hover:bg-emerald-50 hover:text-primary'
+              }`}
+            />
           </nav>
         </div>
       </header>
@@ -334,6 +343,10 @@ export default function PublicLayout() {
                 Universitas Andalas yang menjalankan fungsi legislasi,
                 pengawasan, dan penyaluran aspirasi mahasiswa.
               </p>
+              <InstagramLink
+                iconClassName="w-[18px] h-[18px]"
+                className="mt-1 self-start inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-semibold text-on-primary transition-colors"
+              />
             </div>
 
             <div className="md:col-span-3 flex flex-col gap-3">
@@ -377,6 +390,10 @@ export default function PublicLayout() {
                   </span>
                   <span>{teleponFooter}</span>
                 </div>
+                <InstagramLink
+                  iconClassName="w-5 h-5 text-tertiary-fixed shrink-0"
+                  className="flex items-center gap-2.5 hover:text-on-primary transition-colors"
+                />
                 {kontak.lainnya.length > 0 && (
                   <div className="flex items-start gap-2.5">
                     <span className="material-symbols-outlined text-[20px] text-tertiary-fixed shrink-0 mt-0.5">

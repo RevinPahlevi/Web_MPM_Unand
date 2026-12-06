@@ -6,12 +6,20 @@ import FormModal, {
 } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import PdfViewerModal from '../../components/common/PdfViewerModal';
-import KelolaKategoriModal from '../../components/admin/KelolaKategoriModal';
+import MasterDataModal from '../../components/admin/MasterDataModal';
 import { getErrorMessage } from '../../services/api';
 import {
   createUndangUndang,
   deleteUndangUndang,
+  createKategori,
+  createLingkup,
+  deleteKategori,
+  deleteLingkup,
   getAdminKategori,
+  getAdminLingkup,
+  tebakLingkup,
+  updateKategori,
+  updateLingkup,
   getAdminUndangUndang,
   tebakKategori,
   updateUndangUndang,
@@ -31,6 +39,8 @@ const EMPTY_FORM = {
   tahun: '',
   deskripsi: '',
   kategori_id: '',
+  lingkup_id: '',
+  dicabut: false,
 };
 const FIELD_LABELS = {
   judul: 'Judul',
@@ -61,8 +71,11 @@ export default function KelolaUndangUndangPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [kategoriList, setKategoriList] = useState([]);
+  const [lingkupList, setLingkupList] = useState([]);
   const [kategoriFilter, setKategoriFilter] = useState('');
-  const [kategoriModalOpen, setKategoriModalOpen] = useState(false);
+  const [lingkupFilter, setLingkupFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [masterModal, setMasterModal] = useState(null); // 'bentuk' | 'lingkup' | null
   const [notification, setNotification] = useState(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -83,12 +96,14 @@ export default function KelolaUndangUndangPage() {
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ items: list }, kategori] = await Promise.all([
+      const [{ items: list }, kategori, lingkup] = await Promise.all([
         getAdminUndangUndang(),
         getAdminKategori(),
+        getAdminLingkup(),
       ]);
       setItems(list);
       setKategoriList(kategori);
+      setLingkupList(lingkup);
     } catch (err) {
       setNotification({
         type: 'error',
@@ -109,13 +124,18 @@ export default function KelolaUndangUndangPage() {
     return items.filter(
       (item) =>
         (!kategoriFilter || String(item.kategori_id) === kategoriFilter) &&
+        (!lingkupFilter || String(item.lingkup_id) === lingkupFilter) &&
+        (!statusFilter || (statusFilter === 'dicabut') === Boolean(item.dicabut)) &&
         (!q ||
           [item.judul, item.nomor_peraturan, String(item.tahun)]
             .join(' ')
             .toLowerCase()
             .includes(q))
     );
-  }, [items, search, kategoriFilter]);
+  }, [items, search, kategoriFilter, lingkupFilter, statusFilter]);
+
+  const kmUnand = lingkupList.find((l) => l.jenis === 'universitas');
+  const fakultasList = lingkupList.filter((l) => l.jenis === 'fakultas');
 
   const resetAuto = () => {
     setParsing(false);
@@ -126,7 +146,12 @@ export default function KelolaUndangUndangPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ ...EMPTY_FORM, kategori_id: kategoriFilter });
+    setForm({
+      ...EMPTY_FORM,
+      kategori_id: kategoriFilter,
+      lingkup_id: lingkupFilter || (kmUnand ? String(kmUnand.id) : ''),
+      dicabut: statusFilter === 'dicabut',
+    });
     setFile(null);
     setFieldErrors({});
     resetAuto();
@@ -141,6 +166,8 @@ export default function KelolaUndangUndangPage() {
       tahun: String(item.tahun),
       deskripsi: item.deskripsi,
       kategori_id: item.kategori_id ? String(item.kategori_id) : '',
+      lingkup_id: item.lingkup_id ? String(item.lingkup_id) : '',
+      dicabut: Boolean(item.dicabut),
     });
     setFile(null);
     setFieldErrors({});
@@ -193,6 +220,12 @@ export default function KelolaUndangUndangPage() {
       if (tebakan && (!editing || !form.kategori_id)) {
         setForm((prev) => ({ ...prev, kategori_id: String(tebakan.id) }));
         filledKeys.push('kategori_id');
+      }
+      // Sarankan lingkup: fakultas yang disebut di kepala dokumen, atau KM UNAND
+      const lingkupTebakan = tebakLingkup(result.fakultas, lingkupList);
+      if (lingkupTebakan && (!editing || result.fakultas)) {
+        setForm((prev) => ({ ...prev, lingkup_id: String(lingkupTebakan.id) }));
+        filledKeys.push('lingkup_id');
       }
       setAutoFilled(new Set(filledKeys));
 
@@ -278,7 +311,8 @@ export default function KelolaUndangUndangPage() {
     if (!Number.isInteger(tahunNum) || tahunNum < 1950 || tahunNum > 2100)
       errors.tahun = 'Tahun harus antara 1950 dan 2100.';
     if (!form.deskripsi.trim()) errors.deskripsi = 'Deskripsi wajib diisi.';
-    if (!form.kategori_id) errors.kategori_id = 'Kategori wajib dipilih.';
+    if (!form.kategori_id) errors.kategori_id = 'Bentuk peraturan wajib dipilih.';
+    if (!form.lingkup_id) errors.lingkup_id = 'Lingkup wajib dipilih.';
     if (!editing && !file) errors.file = 'Dokumen PDF wajib diunggah.';
     return errors;
   };
@@ -357,19 +391,27 @@ export default function KelolaUndangUndangPage() {
               Kelola Produk Hukum
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Tambah, ubah, dan hapus produk hukum beserta dokumen PDF-nya per
-              kategori (folder). Data langsung tampil di halaman Produk Hukum
-              Website Profil.
+              Tambah, ubah, dan hapus produk hukum beserta PDF-nya. Setiap dokumen
+              memiliki bentuk (UUD, UU, TAP MPM, Keputusan MPM), lingkup (KM UNAND
+              atau fakultas), dan status berlaku/dicabut.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setKategoriModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+              onClick={() => setMasterModal('bentuk')}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]">folder_managed</span>
-              Kelola Kategori
+              <span className="material-symbols-outlined text-[20px]">category</span>
+              Kelola Bentuk
+            </button>
+            <button
+              type="button"
+              onClick={() => setMasterModal('lingkup')}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]">school</span>
+              Kelola Lingkup/Fakultas
             </button>
             <button
               type="button"
@@ -392,31 +434,62 @@ export default function KelolaUndangUndangPage() {
         />
       )}
 
-      {/* FILTER KATEGORI */}
-      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {[{ id: '', nama: 'Semua', jumlah: items.length }, ...kategoriList].map((k) => {
-          const active = kategoriFilter === String(k.id);
-          return (
-            <button
-              key={k.id || 'semua'}
-              type="button"
-              onClick={() => setKategoriFilter(String(k.id))}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                active
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">
-                {k.id ? 'folder' : 'apps'}
-              </span>
-              {k.nama}
-              <span className={`ml-0.5 ${active ? 'text-emerald-100' : 'text-slate-400'}`}>
-                {k.jumlah}
-              </span>
-            </button>
-          );
-        })}
+      {/* FILTER BENTUK, LINGKUP, STATUS */}
+      <div className="space-y-3">
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {[{ id: '', nama: 'Semua bentuk' }, ...kategoriList].map((k) => {
+            const active = kategoriFilter === String(k.id);
+            const n = items.filter(
+              (it) =>
+                (!k.id || it.kategori_id === k.id) &&
+                (!lingkupFilter || String(it.lingkup_id) === lingkupFilter) &&
+                (!statusFilter || (statusFilter === 'dicabut') === Boolean(it.dicabut))
+            ).length;
+            return (
+              <button
+                key={k.id || 'semua'}
+                type="button"
+                onClick={() => setKategoriFilter(String(k.id))}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                }`}
+              >
+                {k.nama}
+                <span className={active ? 'text-emerald-100' : 'text-slate-400'}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:max-w-xl">
+          <select
+            value={lingkupFilter}
+            onChange={(e) => setLingkupFilter(e.target.value)}
+            aria-label="Filter lingkup"
+            className="w-full py-2 rounded-xl border-slate-200 bg-white text-sm focus:border-emerald-500 focus:ring-emerald-500"
+          >
+            <option value="">Semua lingkup</option>
+            {kmUnand && <option value={String(kmUnand.id)}>{kmUnand.nama}</option>}
+            <optgroup label="Fakultas">
+              {fakultasList.map((f) => (
+                <option key={f.id} value={String(f.id)}>
+                  {f.singkatan ? `${f.singkatan} — ${f.nama}` : f.nama}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter status"
+            className="w-full py-2 rounded-xl border-slate-200 bg-white text-sm focus:border-emerald-500 focus:ring-emerald-500"
+          >
+            <option value="">Semua status</option>
+            <option value="berlaku">Berlaku</option>
+            <option value="dicabut">Dicabut</option>
+          </select>
+        </div>
       </div>
 
       {/* DAFTAR */}
@@ -467,7 +540,8 @@ export default function KelolaUndangUndangPage() {
                     <th className="px-5 py-3 font-bold">Judul</th>
                     <th className="px-5 py-3 font-bold">Nomor</th>
                     <th className="px-5 py-3 font-bold">Tahun</th>
-                    <th className="px-5 py-3 font-bold">Kategori</th>
+                    <th className="px-5 py-3 font-bold">Bentuk</th>
+                    <th className="px-5 py-3 font-bold">Lingkup</th>
                     <th className="px-5 py-3 font-bold">Ditambahkan</th>
                     <th className="px-5 py-3 font-bold text-right">Aksi</th>
                   </tr>
@@ -477,6 +551,11 @@ export default function KelolaUndangUndangPage() {
                     <tr key={item.id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-4 max-w-sm">
                         <p className="font-semibold text-slate-900 line-clamp-2">
+                          {item.dicabut && (
+                            <span className="mr-1.5 inline-flex px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold align-middle">
+                              DICABUT
+                            </span>
+                          )}
                           {item.judul}
                         </p>
                       </td>
@@ -486,8 +565,11 @@ export default function KelolaUndangUndangPage() {
                       <td className="px-5 py-4 text-slate-600">{item.tahun}</td>
                       <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
                         {item.kategori_nama || (
-                          <span className="text-amber-700 font-semibold">Belum dikategorikan</span>
+                          <span className="text-amber-700 font-semibold">Belum diisi</span>
                         )}
+                      </td>
+                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap" title={item.lingkup_nama}>
+                        {item.lingkup_singkatan || item.lingkup_nama || '-'}
                       </td>
                       <td className="px-5 py-4 text-slate-500 whitespace-nowrap">
                         {formatDate(item.created_at)}
@@ -516,6 +598,8 @@ export default function KelolaUndangUndangPage() {
                   <p className="text-xs text-slate-500">
                     {item.nomor_peraturan} · Tahun {item.tahun}
                     {item.kategori_nama ? ` · ${item.kategori_nama}` : ''}
+                    {item.lingkup_singkatan ? ` · ${item.lingkup_singkatan}` : ''}
+                    {item.dicabut ? ' · DICABUT' : ''}
                   </p>
                   <RowActions
                     item={item}
@@ -648,27 +732,70 @@ export default function KelolaUndangUndangPage() {
           )}
 
           <fieldset disabled={parsing} className="space-y-5 disabled:opacity-60">
-            <div>
-              <FieldLabel htmlFor="uu-kategori" required>
-                Kategori (Folder)
-                <AutoBadge show={autoFilled.has('kategori_id')} />
-              </FieldLabel>
-              <select
-                id="uu-kategori"
-                name="kategori_id"
-                value={form.kategori_id}
-                onChange={handleChange}
-                className={inputClass(fieldErrors.kategori_id)}
-              >
-                <option value="">Pilih kategori...</option>
-                {kategoriList.map((k) => (
-                  <option key={k.id} value={String(k.id)}>
-                    {k.nama}
-                  </option>
-                ))}
-              </select>
-              <FieldError message={fieldErrors.kategori_id} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <FieldLabel htmlFor="uu-kategori" required>
+                  Bentuk Peraturan
+                  <AutoBadge show={autoFilled.has('kategori_id')} />
+                </FieldLabel>
+                <select
+                  id="uu-kategori"
+                  name="kategori_id"
+                  value={form.kategori_id}
+                  onChange={handleChange}
+                  className={inputClass(fieldErrors.kategori_id)}
+                >
+                  <option value="">Pilih bentuk...</option>
+                  {kategoriList.map((k) => (
+                    <option key={k.id} value={String(k.id)}>
+                      {k.nama}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={fieldErrors.kategori_id} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="uu-lingkup" required>
+                  Lingkup
+                  <AutoBadge show={autoFilled.has('lingkup_id')} />
+                </FieldLabel>
+                <select
+                  id="uu-lingkup"
+                  name="lingkup_id"
+                  value={form.lingkup_id}
+                  onChange={handleChange}
+                  className={inputClass(fieldErrors.lingkup_id)}
+                >
+                  <option value="">Pilih lingkup...</option>
+                  {kmUnand && <option value={String(kmUnand.id)}>{kmUnand.nama}</option>}
+                  <optgroup label="Fakultas">
+                    {fakultasList.map((f) => (
+                      <option key={f.id} value={String(f.id)}>
+                        {f.singkatan ? `${f.singkatan} — ${f.nama}` : f.nama}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+                <FieldError message={fieldErrors.lingkup_id} />
+              </div>
             </div>
+
+            <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.dicabut}
+                onChange={(e) => setForm((prev) => ({ ...prev, dicabut: e.target.checked }))}
+                className="mt-0.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-800">
+                  Sudah dicabut / tidak berlaku
+                </span>
+                <span className="block text-xs text-slate-500">
+                  Dokumen tetap tampil sebagai arsip dengan label &ldquo;Dicabut&rdquo;.
+                </span>
+              </span>
+            </label>
 
             <div>
               <FieldLabel htmlFor="uu-judul" required>
@@ -736,7 +863,7 @@ export default function KelolaUndangUndangPage() {
                 value={form.deskripsi}
                 onChange={handleChange}
                 className={inputClass(fieldErrors.deskripsi)}
-                placeholder="Ringkasan isi undang-undang..."
+                placeholder="Ringkasan isi produk hukum..."
               />
               <FieldError message={fieldErrors.deskripsi} />
             </div>
@@ -752,14 +879,54 @@ export default function KelolaUndangUndangPage() {
         onClose={() => setViewing(null)}
       />
 
-      <KelolaKategoriModal
-        isOpen={kategoriModalOpen}
-        kategoriList={kategoriList}
-        onClose={() => setKategoriModalOpen(false)}
-        onChanged={async () => {
-          setKategoriList(await getAdminKategori());
-          await loadItems();
-        }}
+      <MasterDataModal
+        isOpen={masterModal === 'bentuk'}
+        title="Kelola Bentuk Peraturan"
+        subtitle="Contoh: UUD, UU, TAP MPM, Keputusan MPM."
+        icon="category"
+        items={kategoriList}
+        sortable
+        fields={[
+          { key: 'nama', label: 'Nama bentuk', required: true, max: 150, placeholder: 'mis. Peraturan MPM' },
+          { key: 'deskripsi', label: 'Keterangan', max: 255, placeholder: 'Opsional' },
+        ]}
+        describe={(k) => `${k.jumlah} dokumen${k.deskripsi ? ` · ${k.deskripsi}` : ''}`}
+        api={{ create: createKategori, update: updateKategori, remove: deleteKategori }}
+        addLabel="Tambah Bentuk"
+        note="Bentuk yang masih dipakai dokumen tidak dapat dihapus."
+        onClose={() => setMasterModal(null)}
+        onChanged={loadItems}
+      />
+
+      <MasterDataModal
+        isOpen={masterModal === 'lingkup'}
+        title="Kelola Lingkup / Fakultas"
+        subtitle="KM UNAND (tingkat universitas) dan fakultas/negara bagian."
+        icon="school"
+        items={lingkupList}
+        sortable
+        fields={[
+          { key: 'nama', label: 'Nama', required: true, max: 150, placeholder: 'mis. Fakultas Peternakan' },
+          { key: 'singkatan', label: 'Singkatan', max: 30, placeholder: 'mis. FAPET', width: 'half' },
+          {
+            key: 'jenis',
+            label: 'Tingkat',
+            type: 'select',
+            default: 'fakultas',
+            width: 'half',
+            options: [
+              { value: 'fakultas', label: 'Fakultas' },
+              { value: 'universitas', label: 'Universitas' },
+            ],
+          },
+        ]}
+        badge={(l) => l.singkatan}
+        describe={(l) => `${l.jenis === 'universitas' ? 'Universitas' : 'Fakultas'} · ${l.jumlah} dokumen`}
+        api={{ create: createLingkup, update: updateLingkup, remove: deleteLingkup }}
+        addLabel="Tambah Lingkup"
+        note="Lingkup yang masih dipakai dokumen tidak dapat dihapus."
+        onClose={() => setMasterModal(null)}
+        onChanged={loadItems}
       />
 
       <ConfirmDeleteModal

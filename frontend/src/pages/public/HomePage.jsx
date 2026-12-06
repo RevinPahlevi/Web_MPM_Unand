@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import InstagramLink from '../../components/common/InstagramLink';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { useBeranda } from '../../context/BerandaContext';
 import {
@@ -497,7 +498,7 @@ export default function HomePage() {
                   urusan audiensi, penyerahan berkas draf, maupun permohonan
                   informasi publik kelembagaan.
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap gap-3">
                   <Link
                     to="/aspirasi"
                     className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-on-primary text-xs sm:text-sm rounded-lg hover:bg-secondary hover:scale-[1.02] active:scale-[0.98] transition-all shadow-md font-semibold"
@@ -507,6 +508,10 @@ export default function HomePage() {
                       send
                     </span>
                   </Link>
+                  <InstagramLink
+                    iconClassName="w-[18px] h-[18px]"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-white text-primary text-xs sm:text-sm rounded-lg border border-emerald-900/15 hover:bg-emerald-50 hover:scale-[1.02] active:scale-[0.98] transition-all font-semibold"
+                  />
                 </div>
               </div>
 
