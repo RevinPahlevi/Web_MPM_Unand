@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import ConfirmDeleteModal from '../../components/common/ConfirmDeleteModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { getErrorMessage } from '../../services/api';
 import {
   deleteAdminAspirasi,
   getAdminAspirasi,
+  reorderAdminAspirasiPublik,
+  setAdminAspirasiPublik,
 } from '../../services/aspirasiService';
 import {
   DAFTAR_FAKULTAS_UNAND,
@@ -15,7 +18,8 @@ import { parseParagraphs } from '../../utils/berandaParser';
 import { formatTanggalBerita } from '../../utils/beritaHelper';
 
 // FR-ADM-06 — Kelola Aspirasi & Masukan (Web Admin - Anggota 3)
-// NFR-04 — Data aspirasi & identitas pengirim hanya dapat diakses melalui Web Admin terautentikasi.
+// Termasuk kurasi pemilihan & pengaturan urutan aspirasi yang ditampilkan di Web Publik
+// tanpa mengekspos nama/kontak/fakultas pengirim (NFR-04).
 
 const EMAIL_CHECK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -60,7 +64,13 @@ function buildContactAction(kontak = '', subjek = '') {
   return null;
 }
 
-function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
+function AspirasiDetailModal({
+  item,
+  togglingId,
+  onTogglePublik,
+  onClose,
+  onRequestDelete,
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -84,6 +94,7 @@ function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
   const contactAction = hasKontak
     ? buildContactAction(item.kontak, item.subjek)
     : null;
+  const isUpdatingPublik = togglingId === item.id;
 
   const handleCopyKontak = async () => {
     if (!hasKontak) return;
@@ -118,6 +129,21 @@ function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
                 #ASP-{String(item.id).padStart(4, '0')}
               </span>
+              {item.tampil_publik ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
+                  <span className="material-symbols-outlined text-[13px]">
+                    public
+                  </span>
+                  Tampil di Publik
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                  <span className="material-symbols-outlined text-[13px]">
+                    lock
+                  </span>
+                  Privat (Internal Admin)
+                </span>
+              )}
               <span className="text-xs text-slate-500">
                 {formatTanggalBerita(item.created_at, true)}
               </span>
@@ -141,7 +167,55 @@ function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
 
         {/* Isi Modal */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {/* Kartu Identitas Pengirim */}
+          {/* Pengaturan Tampil Publik */}
+          <div
+            className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors ${item.tampil_publik
+                ? 'bg-emerald-50/70 border-emerald-200'
+                : 'bg-slate-50/80 border-slate-200/80'
+              }`}
+          >
+            <div className="space-y-0.5">
+              <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <span
+                  className={`material-symbols-outlined text-[17px] ${item.tampil_publik ? 'text-emerald-700' : 'text-slate-500'
+                    }`}
+                >
+                  {item.tampil_publik ? 'public' : 'visibility_off'}
+                </span>
+                {item.tampil_publik
+                  ? 'Sedang Ditampilkan di Halaman Publik'
+                  : 'Belum Ditampilkan di Halaman Publik'}
+              </p>
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Jika diaktifkan, publik hanya melihat{' '}
+                <strong className="text-slate-700">
+                  subjek, isi aspirasi, dan tanggal kirim
+                </strong>{' '}
+                (nama, fakultas, &amp; kontak tetap rahasia).
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={isUpdatingPublik}
+              onClick={() => onTogglePublik(item)}
+              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 disabled:opacity-60 ${item.tampil_publik
+                  ? 'bg-white border border-slate-300 hover:bg-slate-100 text-slate-700'
+                  : 'bg-gradient-to-r from-[#003527] to-emerald-700 text-white shadow-sm'
+                }`}
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {item.tampil_publik ? 'visibility_off' : 'public'}
+              </span>
+              {isUpdatingPublik
+                ? 'Memproses...'
+                : item.tampil_publik
+                  ? 'Sembunyikan dari Publik'
+                  : 'Tampilkan di Publik'}
+            </button>
+          </div>
+
+          {/* Kartu Identitas Pengirim (Khusus Admin) */}
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#003527] to-emerald-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm mt-0.5">
@@ -149,7 +223,7 @@ function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
               </div>
               <div className="min-w-0 space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Identitas Pengirim
+                  Identitas Pengirim (Rahasia Admin)
                 </p>
                 <p className="text-sm font-bold text-slate-900 break-words">
                   {item.nama_pengirim}
@@ -252,11 +326,14 @@ function AspirasiDetailModal({ item, onClose, onRequestDelete }) {
 export default function KelolaAspirasiPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewTab, setViewTab] = useState('semua'); // 'semua' | 'publik' | 'privat'
   const [search, setSearch] = useState('');
   const [fakultasFilter, setFakultasFilter] = useState('');
   const [topikFilter, setTopikFilter] = useState('');
   const [notification, setNotification] = useState(null);
 
+  const [togglingId, setTogglingId] = useState(null);
+  const [reordering, setReordering] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -284,17 +361,19 @@ export default function KelolaAspirasiPage() {
     loadAspirasi();
   }, [loadAspirasi]);
 
-  const bulanIniCount = useMemo(() => {
-    const now = new Date();
-    return items.filter((item) => {
-      const d = new Date(item.created_at);
-      return (
-        !Number.isNaN(d.getTime()) &&
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear()
-      );
-    }).length;
+  const publikSortedItems = useMemo(() => {
+    return items
+      .filter((item) => item.tampil_publik)
+      .slice()
+      .sort((a, b) => {
+        const ordA = a.urutan_publik || 0;
+        const ordB = b.urutan_publik || 0;
+        if (ordA !== ordB) return ordA - ordB;
+        return new Date(b.created_at) - new Date(a.created_at) || b.id - a.id;
+      });
   }, [items]);
+
+  const privatCount = items.length - publikSortedItems.length;
 
   const fakultasTerwakiliCount = useMemo(() => {
     const set = new Set(
@@ -304,8 +383,15 @@ export default function KelolaAspirasiPage() {
   }, [items]);
 
   const filteredItems = useMemo(() => {
+    const baseList =
+      viewTab === 'publik'
+        ? publikSortedItems
+        : viewTab === 'privat'
+          ? items.filter((item) => !item.tampil_publik)
+          : items;
+
     const q = search.trim().toLowerCase();
-    return items.filter((item) => {
+    return baseList.filter((item) => {
       if (fakultasFilter && item.fakultas !== fakultasFilter) {
         return false;
       }
@@ -325,7 +411,84 @@ export default function KelolaAspirasiPage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [items, search, fakultasFilter, topikFilter]);
+  }, [items, publikSortedItems, viewTab, search, fakultasFilter, topikFilter]);
+
+  const canReorder =
+    viewTab === 'publik' && !search.trim() && !fakultasFilter && !topikFilter;
+
+  const handleTogglePublik = async (item) => {
+    setTogglingId(item.id);
+    try {
+      const nextStatus = !item.tampil_publik;
+      const response = await setAdminAspirasiPublik(item.id, nextStatus);
+      const updated = response?.data;
+
+      if (updated) {
+        setItems((prev) =>
+          prev.map((row) => (row.id === updated.id ? updated : row))
+        );
+        setSelectedItem((prev) =>
+          prev && prev.id === updated.id ? updated : prev
+        );
+      } else {
+        await loadAspirasi();
+      }
+
+      setNotification({
+        type: 'success',
+        title: nextStatus ? 'Ditampilkan ke Publik' : 'Disembunyikan dari Publik',
+        message:
+          response?.message ||
+          (nextStatus
+            ? 'Aspirasi kini ditampilkan di halaman publik tanpa nama pengirim.'
+            : 'Aspirasi disembunyikan dari halaman publik.'),
+      });
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        title: 'Gagal Mengubah Status Publikasi',
+        message: getErrorMessage(
+          err,
+          'Tidak dapat memperbarui status tampilan publik aspirasi.'
+        ),
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleMoveOrder = async (index, direction) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= publikSortedItems.length) return;
+
+    const reordered = publikSortedItems.slice();
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIdx, 0, moved);
+
+    const orderedIds = reordered.map((x) => x.id);
+    const rankMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+
+    // Perbarui tampilan secara optimis lalu simpan ke server
+    setItems((prev) =>
+      prev.map((row) =>
+        rankMap.has(row.id) ? { ...row, urutan_publik: rankMap.get(row.id) } : row
+      )
+    );
+
+    setReordering(true);
+    try {
+      await reorderAdminAspirasiPublik(orderedIds);
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        title: 'Gagal Menyimpan Urutan',
+        message: getErrorMessage(err, 'Gagal memperbarui urutan tampilan publik.'),
+      });
+      await loadAspirasi();
+    } finally {
+      setReordering(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -368,19 +531,30 @@ export default function KelolaAspirasiPage() {
               <span className="material-symbols-outlined text-[14px]">
                 shield_lock
               </span>
-              Kotak Suara Mahasiswa · NFR-04
+              Kotak Suara &amp; Kurasi Publik
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight pt-1">
               Kelola Aspirasi &amp; Masukan
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Telaah seluruh aspirasi serta masukan mahasiswa per fakultas dan
-              topik, lihat detail lengkap beserta identitas pengirim, dan bersihkan
-              kiriman yang tidak relevan atau spam.
+              Telaah aspirasi masuk, pilih dan atur urutan aspirasi yang layak
+              ditampilkan di halaman publik (tanpa nama pengirim), serta bersihkan
+              kiriman yang tidak relevan.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <Link
+              to="/aspirasi"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors"
+            >
+              <span className="material-symbols-outlined text-[19px] text-emerald-700">
+                public
+              </span>
+              Halaman Publik
+            </Link>
             <button
               type="button"
               onClick={loadAspirasi}
@@ -388,9 +562,8 @@ export default function KelolaAspirasiPage() {
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors disabled:opacity-60"
             >
               <span
-                className={`material-symbols-outlined text-[20px] ${
-                  loading ? 'animate-spin' : ''
-                }`}
+                className={`material-symbols-outlined text-[20px] ${loading ? 'animate-spin' : ''
+                  }`}
               >
                 refresh
               </span>
@@ -402,7 +575,11 @@ export default function KelolaAspirasiPage() {
 
       {/* RINGKASAN METRIK */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex items-center gap-3.5 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setViewTab('semua')}
+          className="text-left bg-white rounded-2xl border border-slate-200/80 hover:border-emerald-300 p-4 sm:p-5 flex items-center gap-3.5 shadow-sm transition-colors"
+        >
           <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200/70 text-primary flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[22px]">inbox</span>
           </div>
@@ -414,21 +591,25 @@ export default function KelolaAspirasiPage() {
               {loading ? '...' : items.length}
             </p>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex items-center gap-3.5 shadow-sm">
-          <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-700 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[22px]">
-              calendar_month
-            </span>
+        <button
+          type="button"
+          onClick={() => setViewTab('publik')}
+          className="text-left bg-white rounded-2xl border border-slate-200/80 hover:border-emerald-300 p-4 sm:p-5 flex items-center gap-3.5 shadow-sm transition-colors"
+        >
+          <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <span className="material-symbols-outlined text-[22px]">public</span>
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500">Masuk Bulan Ini</p>
-            <p className="font-display text-xl font-extrabold text-slate-900">
-              {loading ? '...' : bulanIniCount}
+            <p className="text-xs font-semibold text-slate-500">
+              Ditampilkan di Publik
+            </p>
+            <p className="font-display text-xl font-extrabold text-emerald-800">
+              {loading ? '...' : publikSortedItems.length}
             </p>
           </div>
-        </div>
+        </button>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex items-center gap-3.5 shadow-sm">
           <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-700 flex items-center justify-center shrink-0">
@@ -454,6 +635,73 @@ export default function KelolaAspirasiPage() {
         />
       )}
 
+      {/* TAB KURASI & STATUS TAMPILAN */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          {
+            id: 'semua',
+            label: 'Semua Aspirasi',
+            count: items.length,
+            icon: 'apps',
+          },
+          {
+            id: 'publik',
+            label: 'Atur Tampilan Publik',
+            count: publikSortedItems.length,
+            icon: 'public',
+          },
+          {
+            id: 'privat',
+            label: 'Belum Ditampilkan',
+            count: privatCount,
+            icon: 'lock',
+          },
+        ].map((tab) => {
+          const active = viewTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setViewTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all ${active
+                  ? 'bg-primary text-white border-primary shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                }`}
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {tab.icon}
+              </span>
+              {tab.label}
+              <span
+                className={`ml-0.5 px-1.5 py-0.5 rounded-md text-[11px] ${active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-500'
+                  }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {viewTab === 'publik' && (
+        <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-4 flex items-start gap-3 text-xs sm:text-sm text-emerald-950">
+          <span className="material-symbols-outlined text-[20px] text-emerald-700 shrink-0 mt-0.5">
+            tune
+          </span>
+          <div className="space-y-0.5">
+            <p className="font-bold">Mode Pengaturan Tampilan Web Publik</p>
+            <p className="text-xs text-emerald-900/80 leading-relaxed">
+              Gunakan tombol panah atas/bawah untuk mengatur urutan tampil kartu di
+              halaman publik. Hanya{' '}
+              <strong>subjek, isi aspirasi, dan tanggal kirim</strong> yang
+              ditampilkan ke pengunjung—nama pengirim tidak pernah ditampilkan.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* DAFTAR ASPIRASI */}
       <section className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
@@ -461,7 +709,9 @@ export default function KelolaAspirasiPage() {
             <p className="text-sm font-semibold text-slate-700">
               {loading
                 ? 'Memuat daftar aspirasi...'
-                : `${filteredItems.length} dari ${items.length} aspirasi masuk`}
+                : viewTab === 'publik'
+                  ? `${filteredItems.length} aspirasi sedang ditampilkan di Web Publik`
+                  : `${filteredItems.length} dari ${items.length} aspirasi masuk`}
             </p>
             {(fakultasFilter || topikFilter || search) && (
               <button
@@ -536,13 +786,24 @@ export default function KelolaAspirasiPage() {
         ) : filteredItems.length === 0 ? (
           <div className="p-10 sm:p-14 text-center">
             <span className="material-symbols-outlined text-[42px] text-slate-300">
-              mark_chat_read
+              {viewTab === 'publik' ? 'public_off' : 'mark_chat_read'}
             </span>
             <p className="mt-2 text-sm font-semibold text-slate-600">
-              {items.length === 0
-                ? 'Belum ada aspirasi atau masukan mahasiswa yang masuk.'
-                : 'Tidak ada aspirasi yang cocok dengan pencarian atau filter yang dipilih.'}
+              {viewTab === 'publik' && publikSortedItems.length === 0
+                ? 'Belum ada aspirasi yang dipilih untuk tampil di Web Publik.'
+                : items.length === 0
+                  ? 'Belum ada aspirasi atau masukan mahasiswa yang masuk.'
+                  : 'Tidak ada aspirasi yang cocok dengan pencarian atau filter yang dipilih.'}
             </p>
+            {viewTab === 'publik' && items.length > 0 && publikSortedItems.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setViewTab('semua')}
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+              >
+                Pilih dari Semua Aspirasi
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -551,22 +812,69 @@ export default function KelolaAspirasiPage() {
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500">
                   <tr>
+                    {viewTab === 'publik' && (
+                      <th className="px-4 py-3 font-bold w-24">Urutan</th>
+                    )}
                     <th className="px-5 py-3 font-bold">Pengirim &amp; Fakultas</th>
                     <th className="px-5 py-3 font-bold">Subjek &amp; Ringkasan Isi</th>
+                    <th className="px-5 py-3 font-bold">Status Publik</th>
                     <th className="px-5 py-3 font-bold">Waktu Masuk</th>
                     <th className="px-5 py-3 font-bold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredItems.map((item) => {
+                  {filteredItems.map((item, idx) => {
                     const hasKontak = Boolean(String(item.kontak || '').trim());
+                    const isUpdatingPublik = togglingId === item.id;
+
                     return (
                       <tr
                         key={item.id}
                         onClick={() => setSelectedItem(item)}
                         className="hover:bg-emerald-50/40 cursor-pointer transition-colors"
                       >
-                        <td className="px-5 py-4 max-w-[260px]">
+                        {viewTab === 'publik' && (
+                          <td
+                            className="px-4 py-4 whitespace-nowrap"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="inline-flex items-center gap-1">
+                              <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-extrabold flex items-center justify-center">
+                                {idx + 1}
+                              </span>
+                              {canReorder && (
+                                <div className="flex flex-col">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0 || reordering}
+                                    onClick={() => handleMoveOrder(idx, -1)}
+                                    title="Geser naik"
+                                    className="p-0.5 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px] block">
+                                      keyboard_arrow_up
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      idx === filteredItems.length - 1 || reordering
+                                    }
+                                    onClick={() => handleMoveOrder(idx, 1)}
+                                    title="Geser turun"
+                                    className="p-0.5 rounded hover:bg-slate-200 text-slate-600 disabled:opacity-30"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px] block">
+                                      keyboard_arrow_down
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        )}
+
+                        <td className="px-5 py-4 max-w-[250px]">
                           <div className="flex items-start gap-3">
                             <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                               {getInitials(item.nama_pengirim)}
@@ -592,7 +900,8 @@ export default function KelolaAspirasiPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 max-w-md">
+
+                        <td className="px-5 py-4 max-w-sm">
                           <div className="flex items-center gap-2">
                             <span className="text-[11px] font-mono font-bold text-emerald-700 shrink-0">
                               #ASP-{String(item.id).padStart(4, '0')}
@@ -605,9 +914,40 @@ export default function KelolaAspirasiPage() {
                             {item.isi_aspirasi}
                           </p>
                         </td>
+
+                        <td
+                          className="px-5 py-4 whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            disabled={isUpdatingPublik}
+                            onClick={() => handleTogglePublik(item)}
+                            title={
+                              item.tampil_publik
+                                ? 'Klik untuk menyembunyikan dari halaman publik'
+                                : 'Klik untuk menampilkan di halaman publik'
+                            }
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all disabled:opacity-60 ${item.tampil_publik
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm'
+                                : 'bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 border-slate-200 hover:border-emerald-200'
+                              }`}
+                          >
+                            <span className="material-symbols-outlined text-[15px]">
+                              {item.tampil_publik ? 'public' : 'add_circle'}
+                            </span>
+                            {isUpdatingPublik
+                              ? '...'
+                              : item.tampil_publik
+                                ? 'Tampil Publik'
+                                : 'Tampilkan'}
+                          </button>
+                        </td>
+
                         <td className="px-5 py-4 text-slate-500 whitespace-nowrap text-xs">
                           {formatTanggalBerita(item.created_at, true)}
                         </td>
+
                         <td
                           className="px-5 py-4"
                           onClick={(e) => e.stopPropagation()}
@@ -644,14 +984,18 @@ export default function KelolaAspirasiPage() {
 
             {/* Kartu Mobile */}
             <ul className="md:hidden divide-y divide-slate-100">
-              {filteredItems.map((item) => {
+              {filteredItems.map((item, idx) => {
                 const hasKontak = Boolean(String(item.kontak || '').trim());
+                const isUpdatingPublik = togglingId === item.id;
+
                 return (
                   <li key={item.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
-                          {getInitials(item.nama_pengirim)}
+                          {viewTab === 'publik'
+                            ? `#${idx + 1}`
+                            : getInitials(item.nama_pengirim)}
                         </div>
                         <div className="min-w-0">
                           <p className="font-semibold text-sm text-slate-900 truncate">
@@ -690,7 +1034,49 @@ export default function KelolaAspirasiPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={isUpdatingPublik}
+                        onClick={() => handleTogglePublik(item)}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors disabled:opacity-60 ${item.tampil_publik
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]">
+                          {item.tampil_publik ? 'public' : 'add_circle'}
+                        </span>
+                        {item.tampil_publik ? 'Tampil Publik' : 'Tampilkan'}
+                      </button>
+
+                      {canReorder && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={idx === 0 || reordering}
+                            onClick={() => handleMoveOrder(idx, -1)}
+                            aria-label="Geser naik"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"
+                          >
+                            <span className="material-symbols-outlined text-[16px] block">
+                              arrow_upward
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === filteredItems.length - 1 || reordering}
+                            onClick={() => handleMoveOrder(idx, 1)}
+                            aria-label="Geser turun"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"
+                          >
+                            <span className="material-symbols-outlined text-[16px] block">
+                              arrow_downward
+                            </span>
+                          </button>
+                        </>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setSelectedItem(item)}
@@ -699,8 +1085,9 @@ export default function KelolaAspirasiPage() {
                         <span className="material-symbols-outlined text-[16px]">
                           visibility
                         </span>
-                        Baca Detail
+                        Detail
                       </button>
+
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(item)}
@@ -723,6 +1110,8 @@ export default function KelolaAspirasiPage() {
       {/* MODAL DETAIL ASPIRASI */}
       <AspirasiDetailModal
         item={selectedItem}
+        togglingId={togglingId}
+        onTogglePublik={handleTogglePublik}
         onClose={() => setSelectedItem(null)}
         onRequestDelete={(item) => setDeleteTarget(item)}
       />
