@@ -1,8 +1,11 @@
 import { pool, query } from '../config/db.js';
+import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
 
 // Kelola daftar unit/struktur kepengurusan (FR-ADM-05, Anggota 2)
 
 const MAX_DEPTH = 3; // MPM -> lembaga (DPM/DPF/Biro) -> komisi/biro
+const MAX_DESKRIPSI = 5000;
+const RETURNING = 'id, nama, singkatan, keterangan, deskripsi, foto_url, parent_id, urutan';
 
 function parseId(rawId) {
   const id = Number(rawId);
@@ -11,7 +14,8 @@ function parseId(rawId) {
 
 async function fetchAllUnits(client = { query }) {
   const { rows } = await client.query(
-    `SELECT u.id, u.nama, u.singkatan, u.keterangan, u.parent_id, u.urutan,
+    `SELECT u.id, u.nama, u.singkatan, u.keterangan, u.deskripsi, u.foto_url,
+            u.parent_id, u.urutan,
             COUNT(k.id)::int AS jumlah_pengurus
      FROM unit_kepengurusan u
      LEFT JOIN kepengurusan k ON k.unit_id = u.id
@@ -56,6 +60,12 @@ function subtreeHeight(units, id) {
 
 function validatePayload(body, units, selfId = null) {
   const errors = [];
+  const existing = selfId ? units.find((u) => u.id === selfId) : null;
+  // deskripsi tidak dikirim (mis. saat geser urutan) => pertahankan nilai lama
+  const deskripsi =
+    body?.deskripsi === undefined
+      ? existing?.deskripsi ?? ''
+      : String(body.deskripsi ?? '').trim();
   const nama = String(body?.nama ?? '').trim();
   const singkatan = String(body?.singkatan ?? '').trim();
   const keterangan = String(body?.keterangan ?? '').trim();
@@ -81,6 +91,9 @@ function validatePayload(body, units, selfId = null) {
 
   if (singkatan.length > 60) errors.push('Nama singkat maksimal 60 karakter.');
   if (keterangan.length > 255) errors.push('Keterangan maksimal 255 karakter.');
+  if (deskripsi.length > MAX_DESKRIPSI) {
+    errors.push(`Deskripsi maksimal ${MAX_DESKRIPSI} karakter.`);
+  }
   if (urutan !== null && (!Number.isInteger(urutan) || urutan < 0 || urutan > 999)) {
     errors.push('Urutan harus berupa angka bulat 0–999.');
   }
@@ -101,7 +114,7 @@ function validatePayload(body, units, selfId = null) {
 
   return {
     errors,
-    values: { nama, singkatan, keterangan, parent_id: parentId, urutan },
+    values: { nama, singkatan, keterangan, deskripsi, parent_id: parentId, urutan },
   };
 }
 
@@ -115,10 +128,12 @@ export async function listUnits(_req, res, next) {
 }
 
 export async function createUnit(req, res, next) {
+  const fotoBaru = req.file?.publicUrl || '';
   try {
     const units = await fetchAllUnits();
     const { errors, values } = validatePayload(req.body, units);
     if (errors.length > 0) {
+      await deleteLocalFile(fotoBaru);
       return res.status(400).json({ status: 'error', message: errors[0], errors });
     }
 
@@ -130,10 +145,19 @@ export async function createUnit(req, res, next) {
     }
 
     const { rows } = await query(
-      `INSERT INTO unit_kepengurusan (nama, singkatan, keterangan, parent_id, urutan)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, nama, singkatan, keterangan, parent_id, urutan`,
-      [values.nama, values.singkatan, values.keterangan, values.parent_id, urutan]
+      `INSERT INTO unit_kepengurusan
+         (nama, singkatan, keterangan, deskripsi, foto_url, parent_id, urutan)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING ${RETURNING}`,
+      [
+        values.nama,
+        values.singkatan,
+        values.keterangan,
+        values.deskripsi,
+        fotoBaru,
+        values.parent_id,
+        urutan,
+      ]
     );
 
     return res.status(201).json({
@@ -142,6 +166,7 @@ export async function createUnit(req, res, next) {
       data: { ...rows[0], jumlah_pengurus: 0 },
     });
   } catch (err) {
+    await deleteLocalFile(fotoBaru);
     if (err.code === '23505') {
       return res.status(409).json({ status: 'error', message: 'Nama unit sudah digunakan.' });
     }
@@ -151,34 +176,46 @@ export async function createUnit(req, res, next) {
 
 export async function updateUnit(req, res, next) {
   const id = parseId(req.params.id);
+  const fotoBaru = req.file?.publicUrl || '';
   if (!id) {
+    await deleteLocalFile(fotoBaru);
     return res.status(400).json({ status: 'error', message: 'ID tidak valid.' });
   }
 
   const client = await pool.connect();
+  let committed = false;
   try {
     const units = await fetchAllUnits(client);
     const existing = units.find((u) => u.id === id);
     if (!existing) {
+      await deleteLocalFile(fotoBaru);
       return res.status(404).json({ status: 'error', message: 'Unit tidak ditemukan.' });
     }
 
     const { errors, values } = validatePayload(req.body, units, id);
     if (errors.length > 0) {
+      await deleteLocalFile(fotoBaru);
       return res.status(400).json({ status: 'error', message: errors[0], errors });
     }
+
+    const hapusFoto = String(req.body?.hapus_foto ?? '') === 'true';
+    let fotoUrl = existing.foto_url || '';
+    if (fotoBaru) fotoUrl = fotoBaru;
+    else if (hapusFoto) fotoUrl = '';
 
     await client.query('BEGIN');
     const { rows } = await client.query(
       `UPDATE unit_kepengurusan
-       SET nama = $1, singkatan = $2, keterangan = $3, parent_id = $4,
-           urutan = $5, updated_at = NOW()
-       WHERE id = $6
-       RETURNING id, nama, singkatan, keterangan, parent_id, urutan`,
+       SET nama = $1, singkatan = $2, keterangan = $3, deskripsi = $4,
+           foto_url = $5, parent_id = $6, urutan = $7, updated_at = NOW()
+       WHERE id = $8
+       RETURNING ${RETURNING}`,
       [
         values.nama,
         values.singkatan,
         values.keterangan,
+        values.deskripsi,
+        fotoUrl,
         values.parent_id,
         values.urutan ?? existing.urutan,
         id,
@@ -193,6 +230,11 @@ export async function updateUnit(req, res, next) {
       );
     }
     await client.query('COMMIT');
+    committed = true;
+
+    if (existing.foto_url && existing.foto_url !== fotoUrl) {
+      await deleteLocalFile(existing.foto_url);
+    }
 
     return res.status(200).json({
       status: 'ok',
@@ -200,7 +242,10 @@ export async function updateUnit(req, res, next) {
       data: { ...rows[0], jumlah_pengurus: existing.jumlah_pengurus },
     });
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
+    if (!committed) {
+      await client.query('ROLLBACK').catch(() => {});
+      await deleteLocalFile(fotoBaru);
+    }
     if (err.code === '23505') {
       return res.status(409).json({ status: 'error', message: 'Nama unit sudah digunakan.' });
     }
@@ -238,6 +283,7 @@ export async function deleteUnit(req, res, next) {
     }
 
     await query('DELETE FROM unit_kepengurusan WHERE id = $1', [id]);
+    await deleteLocalFile(unit.foto_url);
     return res.status(200).json({ status: 'ok', message: 'Unit berhasil dihapus.' });
   } catch (err) {
     if (err.code === '23503') {

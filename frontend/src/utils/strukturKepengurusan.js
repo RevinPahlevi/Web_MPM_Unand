@@ -86,3 +86,19 @@ export function flattenStruktur(roots) {
 
 /** Label pendek untuk bagan; jatuh ke nama lengkap bila singkatan kosong. */
 export const labelSingkat = (unit) => unit.singkatan?.trim() || unit.nama;
+
+/** Inisial nama (maks. 2 huruf) untuk foto cadangan. */
+export function getInitials(name = '') {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+}
+
+/** Deskripsi yang tampil: deskripsi lengkap, atau keterangan singkat sebagai cadangan. */
+export const deskripsiUnit = (unit) => unit.deskripsi?.trim() || unit.keterangan?.trim() || '';
+
+/** Pucuk pimpinan unit (Ketua/Kepala, bukan Wakil) — ditampilkan terpisah di tengah atas. */
+export const isPucukPimpinan = (jabatan = '') => rankJabatan(jabatan) === 0;

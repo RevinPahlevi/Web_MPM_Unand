@@ -10,6 +10,7 @@ import {
   getAdminUnits,
   updateUnit,
 } from '../../services/kepengurusanService';
+import { resolveMediaUrl } from '../../utils/berandaParser';
 import { inputClass } from '../../utils/formStyles';
 import {
   flattenStruktur,
@@ -20,7 +21,17 @@ import {
 // FR-ADM-05 — Kelola Unit / Struktur Kepengurusan (Anggota 2)
 
 const FORM_ID = 'form-unit';
-const EMPTY_FORM = { nama: '', singkatan: '', keterangan: '', parent_id: '', urutan: '' };
+const EMPTY_FORM = {
+  nama: '',
+  singkatan: '',
+  keterangan: '',
+  deskripsi: '',
+  parent_id: '',
+  urutan: '',
+};
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB, selaras dengan backend
+const MAX_DESKRIPSI = 5000;
 const INDENT = '    ';
 
 function collectDescendants(node, set = new Set()) {
@@ -47,6 +58,21 @@ export default function KelolaUnitPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [foto, setFoto] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [hapusFoto, setHapusFoto] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const resetFoto = () => {
+    setFoto(null);
+    setPreviewUrl('');
+    setHapusFoto(false);
+  };
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -93,6 +119,7 @@ export default function KelolaUnitPage() {
   const openCreate = (parentId = '') => {
     setEditing(null);
     setForm({ ...EMPTY_FORM, parent_id: parentId ? String(parentId) : '' });
+    resetFoto();
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -103,9 +130,11 @@ export default function KelolaUnitPage() {
       nama: unit.nama,
       singkatan: unit.singkatan || '',
       keterangan: unit.keterangan || '',
+      deskripsi: unit.deskripsi || '',
       parent_id: unit.parent_id ? String(unit.parent_id) : '',
       urutan: String(unit.urutan ?? ''),
     });
+    resetFoto();
     setFieldErrors({});
     setModalOpen(true);
   };
@@ -120,12 +149,41 @@ export default function KelolaUnitPage() {
     if (fieldErrors[name]) setFieldErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
+  const handleFotoChange = (e) => {
+    const selected = e.target.files?.[0];
+    setFieldErrors((prev) => ({ ...prev, foto: '' }));
+    if (!selected) return;
+    if (!ALLOWED_IMAGE_TYPES.includes(selected.type)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        foto: 'Format gambar tidak didukung. Pilih file JPG, PNG, atau WebP.',
+      }));
+      e.target.value = '';
+      return;
+    }
+    if (selected.size > MAX_IMAGE_SIZE_BYTES) {
+      setFieldErrors((prev) => ({ ...prev, foto: 'Ukuran foto melebihi batas maksimal 5 MB.' }));
+      e.target.value = '';
+      return;
+    }
+    setFoto(selected);
+    setPreviewUrl(URL.createObjectURL(selected));
+    setHapusFoto(false);
+    e.target.value = '';
+  };
+
+  const currentFotoUrl =
+    previewUrl || (editing && !hapusFoto ? resolveMediaUrl(editing.foto_url) : '');
+
   const validate = () => {
     const errors = {};
     if (!form.nama.trim()) errors.nama = 'Nama unit wajib diisi.';
     else if (form.nama.trim().length > 150) errors.nama = 'Nama unit maksimal 150 karakter.';
     if (form.singkatan.trim().length > 60) errors.singkatan = 'Nama singkat maksimal 60 karakter.';
     if (form.keterangan.trim().length > 255) errors.keterangan = 'Keterangan maksimal 255 karakter.';
+    if (form.deskripsi.trim().length > MAX_DESKRIPSI) {
+      errors.deskripsi = `Deskripsi maksimal ${MAX_DESKRIPSI} karakter.`;
+    }
     if (form.urutan !== '') {
       const n = Number(form.urutan);
       if (!Number.isInteger(n) || n < 0 || n > 999) errors.urutan = 'Urutan harus angka 0–999.';
@@ -145,8 +203,11 @@ export default function KelolaUnitPage() {
       nama: form.nama.trim(),
       singkatan: form.singkatan.trim(),
       keterangan: form.keterangan.trim(),
+      deskripsi: form.deskripsi.trim(),
       parent_id: form.parent_id ? Number(form.parent_id) : null,
       urutan: form.urutan === '' ? null : Number(form.urutan),
+      foto,
+      hapus_foto: hapusFoto,
     };
 
     setSaving(true);
@@ -312,19 +373,34 @@ export default function KelolaUnitPage() {
                     className="flex items-start gap-3 min-w-0 flex-1"
                     style={{ paddingLeft: `${u.depth * 1.75}rem` }}
                   >
-                    <span
-                      className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        u.depth === 0
-                          ? 'bg-emerald-700 text-white'
-                          : u.depth === 1
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-100 text-slate-600'
+                    <button
+                      type="button"
+                      onClick={() => openEdit(u)}
+                      title={u.foto_url ? `Ganti foto ${u.nama}` : `Tambah foto ${u.nama}`}
+                      className={`group relative mt-0.5 w-24 sm:w-28 aspect-[16/9] rounded-xl overflow-hidden shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                        u.foto_url
+                          ? 'bg-slate-100'
+                          : 'border-2 border-dashed border-emerald-200 bg-emerald-50/60 hover:border-emerald-400 hover:bg-emerald-50'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[18px]">
-                        {u.depth === 0 ? 'account_balance' : u.depth === 1 ? 'domain' : 'groups'}
-                      </span>
-                    </span>
+                      {u.foto_url ? (
+                        <>
+                          <img
+                            src={resolveMediaUrl(u.foto_url)}
+                            alt={`Foto ${u.nama}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+                          </span>
+                        </>
+                      ) : (
+                        <span className="flex flex-col items-center justify-center h-full text-emerald-700">
+                          <span className="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+                          <span className="text-[10px] font-semibold">Tambah foto</span>
+                        </span>
+                      )}
+                    </button>
                     <div className="min-w-0">
                       <p className="font-semibold text-sm text-slate-900 break-words">
                         {u.nama}
@@ -339,6 +415,9 @@ export default function KelolaUnitPage() {
                       )}
                       <p className="mt-0.5 text-[11px] text-slate-400">
                         {u.jumlah_pengurus ?? 0} pengurus · {node.children.length} sub-unit
+                        {!u.deskripsi?.trim() && (
+                          <span className="ml-1 text-amber-600">· belum ada deskripsi</span>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -388,7 +467,7 @@ export default function KelolaUnitPage() {
       <FormModal
         isOpen={modalOpen}
         title={editing ? 'Ubah Unit' : 'Tambah Unit'}
-        subtitle="Unit tampil sebagai kotak pada bagan kepengurusan."
+        subtitle="Unit tampil sebagai kartu pada halaman kepengurusan; klik kartu membuka detail unit."
         icon="account_tree"
         formId={FORM_ID}
         saving={saving}
@@ -398,6 +477,57 @@ export default function KelolaUnitPage() {
           {fieldErrors._form && (
             <NotificationBanner type="error" message={fieldErrors._form} />
           )}
+
+          <div>
+            <FieldLabel htmlFor="unit-foto">Foto Sampul</FieldLabel>
+            <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="w-full sm:w-48 aspect-[16/9] rounded-2xl overflow-hidden bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center shrink-0">
+                {currentFotoUrl ? (
+                  <img src={currentFotoUrl} alt="Pratinjau foto unit" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="material-symbols-outlined text-[32px] text-emerald-800/40">
+                    image
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2 min-w-0">
+                <div className="flex items-center gap-3">
+                  <label
+                    htmlFor="unit-foto"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold cursor-pointer hover:bg-emerald-100"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">upload</span>
+                    {currentFotoUrl ? 'Ganti Foto' : 'Unggah Foto'}
+                  </label>
+                  {currentFotoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFoto(null);
+                        setPreviewUrl('');
+                        if (editing?.foto_url) setHapusFoto(true);
+                      }}
+                      className="text-xs font-semibold text-rose-600 hover:underline"
+                    >
+                      Hapus foto
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="unit-foto"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFotoChange}
+                  className="sr-only"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Opsional. Foto bersama anggota unit, JPG/PNG/WebP maks. 5 MB.
+                  Disarankan lanskap (16:9).
+                </p>
+                <FieldError message={fieldErrors.foto} />
+              </div>
+            </div>
+          </div>
 
           <div>
             <FieldLabel htmlFor="unit-nama" required>
@@ -482,10 +612,28 @@ export default function KelolaUnitPage() {
               value={form.keterangan}
               onChange={handleChange}
               maxLength={255}
-              placeholder="Deskripsi singkat tugas/fungsi unit (opsional)"
+              placeholder="Satu kalimat ringkas tentang unit (opsional)"
               className={inputClass(fieldErrors.keterangan)}
             />
             <FieldError message={fieldErrors.keterangan} />
+          </div>
+
+          <div>
+            <FieldLabel htmlFor="unit-deskripsi">Deskripsi Lengkap</FieldLabel>
+            <textarea
+              id="unit-deskripsi"
+              name="deskripsi"
+              rows={6}
+              value={form.deskripsi}
+              onChange={handleChange}
+              maxLength={MAX_DESKRIPSI}
+              placeholder="Tugas, fungsi, dan peran unit. Tampil di kartu (dipotong) dan utuh di halaman detail unit. Pisahkan paragraf dengan baris kosong."
+              className={inputClass(fieldErrors.deskripsi)}
+            />
+            <p className="mt-1 text-[11px] text-slate-400 text-right">
+              {form.deskripsi.length}/{MAX_DESKRIPSI}
+            </p>
+            <FieldError message={fieldErrors.deskripsi} />
           </div>
         </form>
       </FormModal>

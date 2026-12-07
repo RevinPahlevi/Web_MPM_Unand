@@ -59,6 +59,21 @@ export async function deletePeriode(id) {
   return data;
 }
 
+/**
+ * Mengganti foto latar bagan organisasi periode (file), atau mengembalikannya
+ * ke gambar bawaan bila file = null.
+ */
+export async function updateLatarBagan(periodeId, file) {
+  const formData = new FormData();
+  if (file instanceof File) formData.append('foto', file);
+  else formData.append('hapus_foto', 'true');
+  const { data } = await api.put(
+    `/admin/periode-kepengurusan/${periodeId}/latar-bagan`,
+    formData
+  );
+  return data;
+}
+
 /** Label tampilan periode, mis. "Periode 2026" atau "Periode 2025/2026". */
 export function labelPeriode(p) {
   if (!p) return '';
@@ -92,13 +107,29 @@ export async function getAdminUnits() {
   return data?.data || [];
 }
 
+// Unit dikirim sebagai multipart agar bisa membawa foto sampul.
+// Field yang bernilai undefined tidak dikirim (backend mempertahankan nilai lama).
+function buildUnitFormData(payload) {
+  const formData = new FormData();
+  for (const key of ['nama', 'singkatan', 'keterangan', 'deskripsi', 'parent_id', 'urutan']) {
+    const value = payload[key];
+    if (value !== undefined) formData.append(key, value === null ? '' : String(value));
+  }
+  if (payload.foto instanceof File) formData.append('foto', payload.foto);
+  if (payload.hapus_foto) formData.append('hapus_foto', 'true');
+  return formData;
+}
+
 export async function createUnit(payload) {
-  const { data } = await api.post('/admin/unit-kepengurusan', payload);
+  const { data } = await api.post('/admin/unit-kepengurusan', buildUnitFormData(payload));
   return data;
 }
 
 export async function updateUnit(id, payload) {
-  const { data } = await api.put(`/admin/unit-kepengurusan/${id}`, payload);
+  const { data } = await api.put(
+    `/admin/unit-kepengurusan/${id}`,
+    buildUnitFormData(payload)
+  );
   return data;
 }
 

@@ -1,4 +1,5 @@
 import { pool, query } from '../config/db.js';
+import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
 
 // Periode kepengurusan (rekap beberapa periode) — Anggota 2
 
@@ -10,6 +11,7 @@ function parseId(rawId) {
 async function fetchAll(client = { query }) {
   const { rows } = await client.query(
     `SELECT p.id, p.nama, p.tahun_mulai, p.tahun_selesai, p.keterangan, p.aktif,
+            p.latar_bagan_url,
             COUNT(k.id)::int AS jumlah_pengurus
      FROM periode_kepengurusan p
      LEFT JOIN kepengurusan k ON k.periode_id = p.id
@@ -154,8 +156,62 @@ export async function deletePeriode(req, res, next) {
       });
     }
     await query('DELETE FROM periode_kepengurusan WHERE id = $1', [id]);
+    await deleteLocalFile(existing.latar_bagan_url);
     return res.status(200).json({ status: 'ok', message: 'Periode berhasil dihapus.' });
   } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * Mengganti atau menghapus foto latar bagan organisasi sebuah periode.
+ * Multipart: field "foto" (gambar baru) atau "hapus_foto=true" (kembali ke bawaan).
+ */
+export async function updateLatarBagan(req, res, next) {
+  const newUrl = req.file?.publicUrl || null;
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      if (newUrl) await deleteLocalFile(newUrl);
+      return res.status(400).json({ status: 'error', message: 'ID tidak valid.' });
+    }
+
+    const { rows } = await query(
+      'SELECT id, latar_bagan_url FROM periode_kepengurusan WHERE id = $1',
+      [id]
+    );
+    const existing = rows[0];
+    if (!existing) {
+      if (newUrl) await deleteLocalFile(newUrl);
+      return res.status(404).json({ status: 'error', message: 'Periode tidak ditemukan.' });
+    }
+
+    const hapus = req.body?.hapus_foto === 'true' || req.body?.hapus_foto === true;
+    if (!newUrl && !hapus) {
+      return res
+        .status(400)
+        .json({ status: 'error', message: 'Pilih foto latar yang akan diunggah.' });
+    }
+
+    const finalUrl = newUrl || '';
+    await query(
+      'UPDATE periode_kepengurusan SET latar_bagan_url = $1, updated_at = NOW() WHERE id = $2',
+      [finalUrl, id]
+    );
+    if (existing.latar_bagan_url && existing.latar_bagan_url !== finalUrl) {
+      await deleteLocalFile(existing.latar_bagan_url);
+    }
+
+    const saved = (await fetchAll()).find((p) => p.id === id);
+    return res.status(200).json({
+      status: 'ok',
+      message: newUrl
+        ? 'Foto latar bagan berhasil diperbarui.'
+        : 'Foto latar bagan dikembalikan ke gambar bawaan.',
+      data: saved,
+    });
+  } catch (err) {
+    if (newUrl) await deleteLocalFile(newUrl);
     return next(err);
   }
 }

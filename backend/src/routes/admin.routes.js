@@ -24,6 +24,7 @@ import {
   createPeriode,
   deletePeriode,
   listPeriode,
+  updateLatarBagan,
   updatePeriode,
 } from '../controllers/periodeKepengurusan.controller.js';
 import {
@@ -92,6 +93,12 @@ router.get('/periode-kepengurusan', listPeriode);
 router.post('/periode-kepengurusan', createPeriode);
 router.put('/periode-kepengurusan/:id', updatePeriode);
 router.delete('/periode-kepengurusan/:id', deletePeriode);
+router.put(
+  '/periode-kepengurusan/:id/latar-bagan',
+  uploadImage('foto'),
+  sanitizeRequest,
+  updateLatarBagan
+);
 
 // FR-ADM-05 — Kelola Kepengurusan (Anggota 2)
 router.get('/kepengurusan', listKepengurusan);
@@ -101,8 +108,8 @@ router.delete('/kepengurusan/:id', deleteKepengurusan);
 
 // FR-ADM-05 — Kelola Unit/Struktur Kepengurusan (Anggota 2)
 router.get('/unit-kepengurusan', listUnits);
-router.post('/unit-kepengurusan', createUnit);
-router.put('/unit-kepengurusan/:id', updateUnit);
+router.post('/unit-kepengurusan', uploadImage('foto'), sanitizeRequest, createUnit);
+router.put('/unit-kepengurusan/:id', uploadImage('foto'), sanitizeRequest, updateUnit);
 router.delete('/unit-kepengurusan/:id', deleteUnit);
 
 // FR-ADM-04 — Kelola Berita (Anggota 3)

@@ -16,6 +16,7 @@ import AspirasiPage from './pages/public/AspirasiPage';
 import BeritaDetailPage from './pages/public/BeritaDetailPage';
 import BeritaPage from './pages/public/BeritaPage';
 import HomePage from './pages/public/HomePage';
+import KepengurusanDetailPage from './pages/public/KepengurusanDetailPage';
 import KepengurusanPage from './pages/public/KepengurusanPage';
 import UndangUndangPage from './pages/public/UndangUndangPage';
 
@@ -34,6 +35,7 @@ function App() {
 
             {/* FR-PUB-04 — Kepengurusan (Anggota 2) */}
             <Route path="/kepengurusan" element={<KepengurusanPage />} />
+            <Route path="/kepengurusan/:id" element={<KepengurusanDetailPage />} />
 
             {/* FR-PUB-03 — Berita & Detail Berita (Anggota 3) */}
             <Route path="/berita" element={<BeritaPage />} />

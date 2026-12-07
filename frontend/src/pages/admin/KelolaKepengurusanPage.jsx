@@ -6,6 +6,7 @@ import FormModal, {
   FieldLabel,
 } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
+import LatarBaganCard from '../../components/admin/LatarBaganCard';
 import MasterDataModal from '../../components/admin/MasterDataModal';
 import { getErrorMessage } from '../../services/api';
 import {
@@ -405,6 +406,10 @@ export default function KelolaKepengurusanPage() {
           title={`Mengelola arsip ${labelPeriode(periode)}`}
           message="Periode ini bukan periode aktif. Perubahan tetap tampil di halaman publik saat pengunjung memilih periode ini."
         />
+      )}
+
+      {periode && (
+        <LatarBaganCard periode={periode} onSaved={loadPeriode} onNotify={setNotification} />
       )}
 
       {periodeList.length === 0 ? null : loading ? (
