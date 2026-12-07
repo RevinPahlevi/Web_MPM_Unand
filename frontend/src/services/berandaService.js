@@ -17,6 +17,14 @@ export async function updateAdminBeranda(payload) {
   formData.append('visi', payload.visi);
   formData.append('misi', payload.misi);
   formData.append('kontak', payload.kontak);
+  formData.append('periode_aktif', payload.periode_aktif || 'Periode 2025/2026');
+  formData.append(
+    'proker_unggulan',
+    JSON.stringify(Array.isArray(payload.proker_unggulan) ? payload.proker_unggulan : [])
+  );
+  formData.append('instagram_handle', payload.instagram_handle || '@mpmkmunand');
+  formData.append('instagram_url', payload.instagram_url || '');
+  formData.append('instagram_deskripsi', payload.instagram_deskripsi || '');
 
   if (payload.gambarFile instanceof File) {
     formData.append('gambar_utama', payload.gambarFile);

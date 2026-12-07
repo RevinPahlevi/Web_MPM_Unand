@@ -4,7 +4,7 @@ import NotificationBanner from '../../components/common/NotificationBanner';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../services/api';
 import bgUnand from '../public/bgunand.jpg';
-import logoMpm from '../public/logompm.png';
+import logoArunika from '../public/arunikamandala.png';
 
 function FloatingInput({
   id,
@@ -152,11 +152,11 @@ export default function AdminLoginPage() {
           <div className="absolute -top-11 left-1/2 -translate-x-1/2">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-emerald-400/40 blur-xl" />
-              <div className="relative w-[88px] h-[88px] rounded-full bg-white p-1.5 shadow-xl ring-4 ring-white/70">
+              <div className="relative w-[88px] h-[88px] rounded-full bg-white p-3 shadow-xl ring-4 ring-white/70 flex items-center justify-center">
                 <img
-                  src={logoMpm}
-                  alt="Logo MPM KM Universitas Andalas"
-                  className="w-full h-full object-contain rounded-full"
+                  src={logoArunika}
+                  alt="Logo Arunika Mandala MPM KM Universitas Andalas"
+                  className="w-full h-full object-contain"
                 />
               </div>
             </div>

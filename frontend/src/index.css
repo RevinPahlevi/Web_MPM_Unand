@@ -226,3 +226,9 @@
   box-shadow: 0 16px 34px -14px rgba(0, 53, 39, 0.13);
   border-color: rgba(16, 185, 129, 0.28);
 }
+
+/* Pola dot-grid tipis untuk seksi gelap Dark Forest */
+.bg-dot-grid-dark {
+  background-size: 26px 26px;
+  background-image: radial-gradient(rgba(52, 211, 153, 0.14) 1px, transparent 1px);
+}

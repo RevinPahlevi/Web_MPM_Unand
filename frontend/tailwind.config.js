@@ -75,6 +75,7 @@ export default {
       fontFamily: {
         sans: ['Inter', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        serif: ['"Playfair Display"', 'Georgia', 'serif'],
         'headline-lg': ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         'headline-md': ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
         'headline-sm': ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],

@@ -1,4 +1,4 @@
-import logoMpm from '../../pages/public/logompm.png';
+import logoArunika from '../../pages/public/arunikamandala.png';
 
 export default function InstitutionalLogo({
   inverted = false,
@@ -6,16 +6,16 @@ export default function InstitutionalLogo({
 }) {
   return (
     <div
-      className={`${className} rounded-full flex items-center justify-center shrink-0 overflow-hidden ${
+      className={`${className} flex items-center justify-center shrink-0 ${
         inverted
-          ? 'ring-2 ring-white/30 bg-white/10 p-0.5 shadow-md'
-          : 'drop-shadow-sm'
+          ? 'rounded-xl bg-white/10 backdrop-blur-sm ring-1 ring-white/20 p-1.5 shadow-md'
+          : 'p-0.5 drop-shadow-sm'
       }`}
     >
       <img
-        src={logoMpm}
-        alt="Logo MPM KM Universitas Andalas"
-        className="w-full h-full object-contain rounded-full"
+        src={logoArunika}
+        alt="Logo Arunika Mandala MPM KM Universitas Andalas"
+        className="w-full h-full object-contain"
       />
     </div>
   );
