@@ -104,19 +104,19 @@ export default function PdfViewerModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-slate-900/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex flex-col bg-[#071A12]/90 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label={`Penampil dokumen ${title}`}
     >
       {/* TOOLBAR */}
-      <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 bg-[#002b20] text-white shadow-lg">
-        <span className="hidden sm:flex w-9 h-9 rounded-xl bg-white/10 items-center justify-center shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 bg-[#071A12] border-b border-[#1E4D37] text-white shadow-lg">
+        <span className="hidden sm:flex w-9 h-9 rounded-xl bg-[#F5A623]/15 border border-[#F5A623]/30 text-[#F5A623] items-center justify-center shrink-0">
           <span className="material-symbols-outlined text-[20px]">picture_as_pdf</span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold truncate">{title}</p>
-          <p className="text-[11px] text-emerald-100/80 truncate">
+          <p className="text-sm font-bold truncate text-white">{title}</p>
+          <p className="text-[11px] text-[#D1FAE5]/80 truncate">
             {subtitle}
             {status === 'ready' && doc
               ? `${subtitle ? ' · ' : ''}Halaman ${currentPage} dari ${doc.numPages}`
@@ -134,7 +134,7 @@ export default function PdfViewerModal({
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="hidden sm:inline-block w-14 text-xs font-semibold text-emerald-50 hover:text-white"
+            className="hidden sm:inline-block w-14 text-xs font-semibold text-[#D1FAE5] hover:text-[#F5A623]"
             title="Kembalikan ukuran"
           >
             {Math.round(zoom * 100)}%
@@ -148,7 +148,7 @@ export default function PdfViewerModal({
           <a
             href={url}
             download={downloadName || true}
-            className="ml-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#002b20] text-xs font-bold transition-colors"
+            className="ml-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] text-xs font-bold transition-colors"
           >
             <span className="material-symbols-outlined text-[18px]">download</span>
             <span className="hidden sm:inline">Unduh</span>
@@ -167,10 +167,10 @@ export default function PdfViewerModal({
         )}
         {status === 'error' && (
           <div className="absolute inset-0 flex items-center justify-center p-6">
-            <div className="max-w-sm text-center bg-white rounded-2xl p-6 shadow-xl">
-              <span className="material-symbols-outlined text-[36px] text-rose-500">error</span>
-              <p className="mt-2 font-semibold text-slate-800">Dokumen tidak dapat ditampilkan.</p>
-              <p className="mt-1 text-sm text-slate-500">
+            <div className="max-w-sm text-center bg-[#0E2B1E] border border-[#1E4D37] rounded-2xl p-6 shadow-xl">
+              <span className="material-symbols-outlined text-[36px] text-rose-400">error</span>
+              <p className="mt-2 font-semibold text-white">Dokumen tidak dapat ditampilkan.</p>
+              <p className="mt-1 text-sm text-[#CBD5E1]">
                 Silakan unduh dokumen untuk membukanya di perangkat Anda.
               </p>
             </div>

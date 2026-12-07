@@ -16,8 +16,6 @@ export default function Navbar({ periodeAktif = 'Periode 2025/2026' }) {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
-  const isHomePage = location.pathname === '/';
-
   useEffect(() => {
     const onScroll = () => {
       setScrolled((window.scrollY || 0) > 24);
@@ -33,7 +31,7 @@ export default function Navbar({ periodeAktif = 'Periode 2025/2026' }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [location.pathname]);
 
-  const showSolidSurface = !isHomePage || scrolled || mobileMenuOpen;
+  const showSolidSurface = scrolled || mobileMenuOpen;
 
   return (
     <header

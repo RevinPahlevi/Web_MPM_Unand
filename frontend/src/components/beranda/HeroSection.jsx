@@ -1,30 +1,45 @@
-import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  ChevronDown,
-  Mail,
-  MessageSquare,
-  Sparkles,
-} from 'lucide-react';
+import { Mail, Sparkles } from 'lucide-react';
 import { InstagramIcon, YoutubeIcon } from './SocialIcons';
 import bgUnand from '../../pages/public/bgunand.jpg';
-import {
-  parseKontak,
-  parseParagraphs,
-  resolveMediaUrl,
-} from '../../utils/berandaParser';
+import { parseKontak, resolveMediaUrl } from '../../utils/berandaParser';
 
 function splitEditorialHeadline(judul) {
-  const words = String(judul || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const raw = String(judul || '').trim();
+  if (!raw) {
+    return {
+      line1: 'Parlemen Arunika Mandala',
+      accentWord: 'Mengawal Aspirasi',
+      line3: 'Mahasiswa Andalas',
+    };
+  }
+
+  // Jika judul memiliki tanda koma, jadikan frasa sebelum koma sebagai baris 1 utuh
+  const commaIdx = raw.indexOf(',');
+  if (commaIdx > 0) {
+    const beforeComma = raw.slice(0, commaIdx).trim();
+    const afterWords = raw
+      .slice(commaIdx + 1)
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (afterWords.length >= 2) {
+      const mid = Math.ceil(afterWords.length / 2);
+      return {
+        line1: beforeComma,
+        accentWord: afterWords.slice(0, mid).join(' '),
+        line3: afterWords.slice(mid).join(' '),
+      };
+    }
+  }
+
+  const words = raw.split(/\s+/).filter(Boolean);
 
   if (words.length <= 2) {
     return {
       line1: words[0] || 'Parlemen',
       accentWord: words[1] || 'Berintegritas',
-      line3: 'Mahasiswa Universitas Andalas',
+      line3: 'Mahasiswa Andalas',
     };
   }
 
@@ -36,30 +51,28 @@ function splitEditorialHeadline(judul) {
     };
   }
 
-  const splitPoint = Math.min(2, words.length - 3);
+  if (words.length >= 6) {
+    const line1Count = words.length - 4;
+    return {
+      line1: words.slice(0, line1Count).join(' '),
+      accentWord: words.slice(line1Count, line1Count + 2).join(' '),
+      line3: words.slice(line1Count + 2).join(' '),
+    };
+  }
+
   return {
-    line1: words.slice(0, splitPoint).join(' '),
-    accentWord: words.slice(splitPoint, splitPoint + 2).join(' '),
-    line3: words.slice(splitPoint + 2).join(' '),
+    line1: words.slice(0, 2).join(' '),
+    accentWord: words.slice(2, 3).join(' '),
+    line3: words.slice(3).join(' '),
   };
 }
 
 export default function HeroSection({ beranda }) {
   const heroBg = resolveMediaUrl(beranda?.gambar_utama) || bgUnand;
-  const paragraphs = parseParagraphs(beranda?.deskripsi_mpm);
-  const introText =
-    paragraphs[0] ||
-    'Lembaga legislatif tertinggi mahasiswa Universitas Andalas yang mengemban fungsi legislasi, pengawasan, dan penyaluran aspirasi secara transparan dan berintegritas.';
   const kontak = parseKontak(beranda?.kontak);
+  const marqueeText = String(beranda?.teks_marquee || 'PARLEMEN ARUNIKA MANDALA').trim();
+  const youtubeUrl = beranda?.youtube_url || 'https://www.youtube.com';
   const { line1, accentWord, line3 } = splitEditorialHeadline(beranda?.judul);
-
-  const handleScrollToAbout = (e) => {
-    e.preventDefault();
-    const target = document.getElementById('tentang');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
 
   return (
     <section className="relative min-h-[90vh] w-full flex flex-col justify-center overflow-hidden bg-[#071A12] text-white">
@@ -86,16 +99,6 @@ export default function HeroSection({ beranda }) {
         className="absolute bottom-36 left-12 lg:left-28 w-7 h-7 text-[#34D399] opacity-15 pointer-events-none"
       />
 
-      {/* Watermark teks samar di latar belakang */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none select-none overflow-hidden px-4"
-      >
-        <span className="font-display text-5xl sm:text-7xl lg:text-[110px] font-black uppercase tracking-[0.18em] text-white/[0.035] whitespace-nowrap">
-          MPM KM UNIVERSITAS ANDALAS
-        </span>
-      </div>
-
       {/* Baris ikon media sosial vertikal di tepi kiri (Desktop) */}
       <div className="hidden lg:flex flex-col items-center gap-4 absolute left-7 top-1/2 -translate-y-1/2 z-20">
         <span className="w-px h-12 bg-gradient-to-b from-transparent to-[#F5A623]/60" />
@@ -116,7 +119,7 @@ export default function HeroSection({ beranda }) {
           <Mail className="w-4 h-4" />
         </a>
         <a
-          href="https://www.youtube.com"
+          href={youtubeUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="YouTube MPM KM UNAND"
@@ -128,14 +131,9 @@ export default function HeroSection({ beranda }) {
       </div>
 
       {/* Konten Utama Hero */}
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-28 sm:pt-36 sm:pb-32 text-center flex flex-col items-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0E2B1E]/80 backdrop-blur-md border border-[#1E4D37] text-[#D1FAE5] text-xs font-semibold uppercase tracking-[0.14em] mb-6 hero-stagger-1">
-          <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
-          <span>Majelis Permusyawaratan Mahasiswa • KM UNAND</span>
-        </div>
-
+      <div className="relative z-10 w-full pt-32 pb-16 sm:pt-36 sm:pb-20 text-center flex flex-col items-center">
         {/* Headline 3 Baris: Kombinasi Bold Sans + Italic Playfair Display Emas */}
-        <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.14] text-white max-w-4xl hero-stagger-1">
+        <h1 className="px-4 sm:px-6 lg:px-8 font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.14] text-white max-w-4xl hero-stagger-1">
           <span className="block">{line1}</span>
           <span className="block font-serif italic font-bold text-[#F5A623] my-1 sm:my-1.5">
             {accentWord}
@@ -143,29 +141,28 @@ export default function HeroSection({ beranda }) {
           <span className="block">{line3}</span>
         </h1>
 
-        <p className="mt-6 text-sm sm:text-base lg:text-lg text-[#D1FAE5]/90 leading-relaxed max-w-2xl line-clamp-3 hero-stagger-2">
-          {introText}
-        </p>
-
-        {/* 2 Tombol CTA */}
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-4 hero-stagger-2">
-          <Link
-            to="/aspirasi"
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] text-sm sm:text-base font-bold shadow-lg shadow-[#F5A623]/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>Sampaikan Aspirasi</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-
-          <a
-            href="#tentang"
-            onClick={handleScrollToAbout}
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border border-emerald-300/40 bg-[#0E2B1E]/50 backdrop-blur-md text-white hover:border-[#F5A623]/70 hover:bg-[#0E2B1E]/85 text-sm sm:text-base font-semibold hover:-translate-y-0.5 transition-all duration-200"
-          >
-            <span>Pelajari Profil</span>
-            <ChevronDown className="w-4 h-4 text-[#34D399]" />
-          </a>
+        {/* Marquee Editorial Besar Transparan: PARLEMEN ARUNIKA MANDALA */}
+        <div
+          aria-hidden="true"
+          className="mt-20 sm:mt-24 lg:mt-32 w-full overflow-hidden select-none pointer-events-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] hero-stagger-2"
+        >
+          <div className="arunika-marquee-track items-center py-1">
+            {[0, 1].map((loopIdx) => (
+              <div
+                key={loopIdx}
+                className="flex items-center shrink-0 gap-8 sm:gap-12 pr-8 sm:pr-12"
+              >
+                <span className="font-display text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-[0.22em] text-white/25 whitespace-nowrap">
+                  {marqueeText}
+                </span>
+                <span className="text-[#F5A623]/60 text-xl sm:text-2xl">✦</span>
+                <span className="font-display text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-[0.22em] arunika-marquee-stroke whitespace-nowrap">
+                  {marqueeText}
+                </span>
+                <span className="text-[#34D399]/60 text-xl sm:text-2xl">✦</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

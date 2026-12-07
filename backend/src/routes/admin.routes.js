@@ -51,7 +51,11 @@ import adminAccountRoutes from './adminAccount.routes.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { csrfProtection } from '../middlewares/csrfMiddleware.js';
 import { sanitizeRequest } from '../middlewares/sanitizeMiddleware.js';
-import { uploadImage, uploadPdf } from '../middlewares/uploadMiddleware.js';
+import {
+  uploadImage,
+  uploadImageFields,
+  uploadPdf,
+} from '../middlewares/uploadMiddleware.js';
 
 const router = Router();
 
@@ -60,10 +64,22 @@ router.use(authMiddleware);
 router.use(csrfProtection);
 
 // FR-ADM-02 — Kelola Beranda (Anggota 1)
+const BERANDA_IMAGE_FIELDS = [
+  { name: 'gambar_utama', maxCount: 1 },
+  { name: 'logo_kabinet', maxCount: 1 },
+  { name: 'pimpinan_foto_0', maxCount: 1 },
+  { name: 'pimpinan_foto_1', maxCount: 1 },
+  { name: 'pimpinan_foto_2', maxCount: 1 },
+  { name: 'ig_foto_0', maxCount: 1 },
+  { name: 'ig_foto_1', maxCount: 1 },
+  { name: 'ig_foto_2', maxCount: 1 },
+  { name: 'ig_foto_3', maxCount: 1 },
+];
+
 router.get('/beranda', getAdminBeranda);
 router.put(
   '/beranda',
-  uploadImage('gambar_utama'),
+  uploadImageFields(BERANDA_IMAGE_FIELDS),
   sanitizeRequest,
   updateAdminBeranda
 );

@@ -23,7 +23,7 @@ export function BeritaThumbnail({
 
   if (imageUrl && !imgError) {
     return (
-      <div className={`relative w-full ${aspectClass} overflow-hidden bg-emerald-950`}>
+      <div className={`relative w-full ${aspectClass} overflow-hidden bg-[#071A12]`}>
         <img
           src={imageUrl}
           alt={item.judul}
@@ -31,9 +31,9 @@ export function BeritaThumbnail({
           onError={() => setImgError(true)}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-        <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#003527]/85 text-emerald-50 backdrop-blur-md border border-white/15">
-          <span className="material-symbols-outlined text-[13px] text-secondary-fixed">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#071A12]/70 via-transparent to-transparent pointer-events-none" />
+        <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#071A12]/85 text-[#D1FAE5] backdrop-blur-md border border-[#1E4D37]">
+          <span className="material-symbols-outlined text-[13px] text-[#F5A623]">
             {theme.icon}
           </span>
           {theme.badge}
@@ -44,23 +44,23 @@ export function BeritaThumbnail({
 
   return (
     <div
-      className={`relative w-full ${aspectClass} overflow-hidden bg-gradient-to-br ${theme.gradient} flex flex-col items-center justify-center p-6 text-center`}
+      className={`relative w-full ${aspectClass} overflow-hidden bg-gradient-to-br from-[#0E3A26] via-[#0B2419] to-[#071A12] flex flex-col items-center justify-center p-6 text-center`}
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-grid-pattern-dark opacity-30 pointer-events-none"
+        className="absolute inset-0 bg-dot-grid-dark opacity-50 pointer-events-none"
       />
       <div
         aria-hidden="true"
-        className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-emerald-300/15 blur-2xl pointer-events-none"
+        className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-[#F5A623]/15 blur-2xl pointer-events-none"
       />
-      <div className="relative z-10 w-16 h-16 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-sm flex items-center justify-center text-secondary-fixed shadow-lg transition-transform duration-300 group-hover:scale-110">
+      <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#F5A623]/12 border border-[#F5A623]/30 backdrop-blur-sm flex items-center justify-center text-[#F5A623] shadow-lg transition-transform duration-300 group-hover:scale-110">
         <span className={`material-symbols-outlined ${iconSize}`}>{theme.icon}</span>
       </div>
-      <span className="relative z-10 mt-3 text-[11px] font-bold uppercase tracking-widest text-emerald-100/90">
+      <span className="relative z-10 mt-3 text-[11px] font-bold uppercase tracking-widest text-[#34D399]">
         {theme.badge}
       </span>
-      <span className="relative z-10 mt-0.5 text-[10px] text-emerald-200/70">
+      <span className="relative z-10 mt-0.5 text-[10px] text-[#CBD5E1]/75">
         MPM KM Universitas Andalas
       </span>
     </div>
@@ -73,7 +73,7 @@ function FeaturedBeritaCard({ item }) {
   return (
     <Link
       to={`/berita/${item.id}`}
-      className="group block bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_10px_34px_-14px_rgba(0,53,39,0.12)] hover:border-emerald-300 hover:shadow-[0_18px_44px_-14px_rgba(0,53,39,0.22)] transition-all duration-300"
+      className="group block bg-[#0E2B1E]/85 backdrop-blur-md rounded-2xl border border-[#1E4D37] overflow-hidden shadow-2xl shadow-black/30 hover:border-[#F5A623]/60 hover:-translate-y-1 transition-all duration-300"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-6">
@@ -87,41 +87,41 @@ function FeaturedBeritaCard({ item }) {
         <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5">
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/35">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623] animate-pulse" />
                 Sorotan Terbaru
               </span>
-              <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
-                <span className="material-symbols-outlined text-[15px] text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-[#D1FAE5]/85 font-medium">
+                <span className="material-symbols-outlined text-[15px] text-[#F5A623]">
                   calendar_today
                 </span>
                 {formatTanggalBerita(item.tanggal_publikasi)}
               </span>
-              <span className="text-slate-300" aria-hidden="true">
+              <span className="text-[#1E4D37]" aria-hidden="true">
                 •
               </span>
-              <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
-                <span className="material-symbols-outlined text-[15px] text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-[#CBD5E1] font-medium">
+                <span className="material-symbols-outlined text-[15px] text-[#34D399]">
                   schedule
                 </span>
                 {readMinutes} menit baca
               </span>
             </div>
 
-            <h2 className="font-display text-xl sm:text-2xl lg:text-[26px] font-extrabold text-slate-900 leading-snug group-hover:text-primary transition-colors break-words">
+            <h2 className="font-display text-xl sm:text-2xl lg:text-[26px] font-extrabold text-white leading-snug group-hover:text-[#F5A623] transition-colors break-words">
               {item.judul}
             </h2>
 
-            <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed line-clamp-3 sm:line-clamp-4 break-words">
+            <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed line-clamp-3 sm:line-clamp-4 break-words">
               {item.isi_berita}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-            <span className="text-xs font-medium text-slate-500">
+          <div className="pt-4 border-t border-[#1E4D37] flex items-center justify-between gap-4">
+            <span className="text-xs font-medium text-[#CBD5E1]/75">
               Publikasi Resmi MPM KM UNAND
             </span>
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-primary group-hover:text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#34D399] group-hover:text-[#F5A623] transition-colors">
               Baca Selengkapnya
               <span className="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:translate-x-1">
                 arrow_forward
@@ -140,36 +140,36 @@ export function BeritaCard({ item }) {
   return (
     <Link
       to={`/berita/${item.id}`}
-      className="group bg-white rounded-3xl border border-slate-200/85 overflow-hidden shadow-[0_6px_24px_-12px_rgba(0,53,39,0.09)] hover:-translate-y-1 hover:border-emerald-300 hover:shadow-[0_16px_36px_-12px_rgba(0,53,39,0.2)] transition-all duration-300 flex flex-col"
+      className="group bg-[#0E2B1E]/85 backdrop-blur-md rounded-2xl border border-[#1E4D37] overflow-hidden shadow-xl shadow-black/25 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-2xl hover:shadow-black/35 transition-all duration-300 flex flex-col"
     >
       <BeritaThumbnail item={item} aspectClass="aspect-[16/10]" />
 
       <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#D1FAE5]/80 font-medium">
             <span className="inline-flex items-center gap-1">
-              <span className="material-symbols-outlined text-[15px] text-emerald-700">
+              <span className="material-symbols-outlined text-[15px] text-[#F5A623]">
                 calendar_today
               </span>
               {formatTanggalBerita(item.tanggal_publikasi)}
             </span>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-[#1E4D37]" aria-hidden="true">
               •
             </span>
-            <span>{readMinutes} mnt baca</span>
+            <span className="text-[#CBD5E1]/80">{readMinutes} mnt baca</span>
           </div>
 
-          <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-primary transition-colors break-words">
+          <h3 className="font-display text-base sm:text-lg font-bold text-white leading-snug line-clamp-2 group-hover:text-[#F5A623] transition-colors break-words">
             {item.judul}
           </h3>
 
-          <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 break-words">
+          <p className="text-sm text-[#CBD5E1] leading-relaxed line-clamp-3 break-words">
             {item.isi_berita}
           </p>
         </div>
 
-        <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-xs font-bold text-emerald-800 group-hover:text-primary inline-flex items-center gap-1">
+        <div className="pt-3.5 border-t border-[#1E4D37] flex items-center justify-between">
+          <span className="text-xs font-bold text-[#34D399] group-hover:text-[#F5A623] inline-flex items-center gap-1 transition-colors">
             Baca Berita Lengkap
             <span className="material-symbols-outlined text-[16px] transition-transform duration-200 group-hover:translate-x-1">
               arrow_forward
@@ -231,40 +231,45 @@ export default function BeritaPage() {
   const gridItems = showFeatured ? items.slice(1) : items;
 
   return (
-    <div className="bg-slate-50/60 min-h-[70vh]">
+    <div className="bg-[#071A12] text-white min-h-[75vh]">
       {/* HERO HEADER */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#003527] via-[#064e3b] to-emerald-800 text-white">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#0E3A26] via-[#0B2419] to-[#071A12] border-b border-[#1E4D37]">
         <div
           aria-hidden="true"
-          className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+          className="absolute inset-0 bg-dot-grid-dark opacity-50 pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-secondary-fixed/10 blur-3xl pointer-events-none"
+          className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl pointer-events-none"
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/20">
-            <span className="material-symbols-outlined text-[14px]">newspaper</span>
+        <div
+          aria-hidden="true"
+          className="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+        />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
             Publikasi &amp; Warta Parlemen
           </span>
-          <h1 className="mt-3 font-display text-display-mobile sm:text-display">
-            Berita &amp; Kegiatan
+          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+            Berita &amp; <span className="text-[#F5A623]">Kegiatan</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-sm sm:text-base text-emerald-50/85 leading-relaxed">
+          <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
+          <p className="mt-4 max-w-2xl text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed">
             Kabar resmi persidangan, pengawasan kelembagaan, penjaringan aspirasi,
             serta aktivitas Majelis Permusyawaratan Mahasiswa KM Universitas Andalas.
           </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
         {/* PENCARIAN & FILTER TAHUN */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <label htmlFor="cari-berita" className="sr-only">
               Cari berita
             </label>
-            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[20px] text-slate-400 pointer-events-none">
+            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-[#34D399] pointer-events-none">
               search
             </span>
             <input
@@ -273,11 +278,11 @@ export default function BeritaPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari judul atau topik warta parlemen..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border-slate-200 bg-white text-sm focus:border-emerald-500 focus:ring-emerald-500 shadow-sm"
+              className="w-full pl-11 pr-4 py-3.5 rounded-2xl border border-[#1E4D37] bg-[#0E2B1E]/90 text-white placeholder:text-[#CBD5E1]/50 text-sm focus:border-[#F5A623] focus:ring-[#F5A623]/25 transition-colors"
             />
           </div>
 
-          <div className="sm:w-48">
+          <div className="sm:w-52">
             <label htmlFor="filter-tahun-berita" className="sr-only">
               Filter tahun publikasi
             </label>
@@ -285,11 +290,11 @@ export default function BeritaPage() {
               id="filter-tahun-berita"
               value={tahun}
               onChange={(e) => setTahun(e.target.value)}
-              className="w-full py-3 rounded-2xl border-slate-200 bg-white text-sm focus:border-emerald-500 focus:ring-emerald-500 shadow-sm"
+              className="w-full py-3.5 rounded-2xl border border-[#1E4D37] bg-[#0E2B1E]/90 text-white text-sm focus:border-[#F5A623] focus:ring-[#F5A623]/25 transition-colors"
             >
-              <option value="">Semua Tahun</option>
+              <option value="" className="bg-[#0B2419]">Semua Tahun</option>
               {tahunList.map((t) => (
-                <option key={t} value={t}>
+                <option key={t} value={t} className="bg-[#0B2419]">
                   Tahun {t}
                 </option>
               ))}
@@ -300,6 +305,7 @@ export default function BeritaPage() {
         {error && (
           <div className="space-y-2">
             <NotificationBanner
+              dark
               type="error"
               title="Gagal Memuat Berita"
               message={error}
@@ -307,7 +313,7 @@ export default function BeritaPage() {
             <button
               type="button"
               onClick={loadBerita}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F5A623] hover:text-[#FFB400] hover:underline"
             >
               <span className="material-symbols-outlined text-[16px]">refresh</span>
               Coba muat ulang
@@ -317,36 +323,36 @@ export default function BeritaPage() {
 
         {loading ? (
           <div className="space-y-8 animate-pulse">
-            <div className="h-72 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="h-72 bg-[#0E2B1E] rounded-2xl border border-[#1E4D37]" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden"
+                  className="bg-[#0E2B1E] rounded-2xl border border-[#1E4D37] overflow-hidden"
                 >
-                  <div className="aspect-[16/10] bg-slate-100" />
+                  <div className="aspect-[16/10] bg-white/5" />
                   <div className="p-6 space-y-3">
-                    <div className="h-4 w-1/3 bg-slate-100 rounded" />
-                    <div className="h-6 w-5/6 bg-slate-100 rounded" />
-                    <div className="h-14 bg-slate-100 rounded-xl" />
+                    <div className="h-4 w-1/3 bg-white/10 rounded" />
+                    <div className="h-6 w-5/6 bg-white/10 rounded" />
+                    <div className="h-14 bg-white/10 rounded-xl" />
                   </div>
                 </div>
               ))}
             </div>
           </div>
         ) : !error && items.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-10 sm:p-14 text-center">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center">
+          <div className="bg-[#0E2B1E]/60 rounded-2xl border border-dashed border-[#1E4D37] p-10 sm:p-14 text-center">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-400/25 text-[#34D399] flex items-center justify-center">
               <span className="material-symbols-outlined text-[34px]">
                 newspaper
               </span>
             </div>
-            <h2 className="mt-4 font-display text-lg font-bold text-slate-800">
+            <h2 className="mt-4 font-display text-lg font-bold text-white">
               {hasFilter
                 ? 'Berita Tidak Ditemukan'
                 : 'Belum Ada Berita yang Dipublikasikan'}
             </h2>
-            <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+            <p className="mt-1.5 text-sm text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
               {hasFilter
                 ? 'Tidak ada berita yang cocok dengan kata kunci atau tahun publikasi yang Anda pilih.'
                 : 'Saat ini belum terdapat warta atau rilis kegiatan terbaru dari MPM KM Universitas Andalas.'}
@@ -355,7 +361,7 @@ export default function BeritaPage() {
               <button
                 type="button"
                 onClick={resetFilter}
-                className="mt-5 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+                className="mt-5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] text-sm font-bold transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   restart_alt
@@ -368,15 +374,15 @@ export default function BeritaPage() {
           <div className="space-y-8">
             {hasFilter && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                  Menampilkan <span className="text-primary font-bold">{items.length}</span> berita
+                <p className="text-xs sm:text-sm font-semibold text-[#CBD5E1]">
+                  Menampilkan <span className="text-[#F5A623] font-bold">{items.length}</span> berita
                   {debouncedSearch ? ` untuk "${debouncedSearch}"` : ''}
                   {tahun ? ` pada tahun ${tahun}` : ''}
                 </p>
                 <button
                   type="button"
                   onClick={resetFilter}
-                  className="text-xs font-semibold text-emerald-700 hover:underline"
+                  className="text-xs font-bold text-[#34D399] hover:text-[#F5A623] hover:underline"
                 >
                   Reset filter
                 </button>
@@ -386,12 +392,12 @@ export default function BeritaPage() {
             {featuredItem && <FeaturedBeritaCard item={featuredItem} />}
 
             {gridItems.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {showFeatured && (
                   <div className="flex items-center gap-3 pt-2">
-                    <span className="w-1.5 h-6 rounded-full bg-emerald-600" />
-                    <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
-                      Arsip Warta &amp; Kegiatan Lainnya
+                    <span className="w-1.5 h-6 rounded-full bg-[#F5A623]" />
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+                      Arsip Warta &amp; <span className="text-[#F5A623]">Kegiatan Lainnya</span>
                     </h2>
                   </div>
                 )}

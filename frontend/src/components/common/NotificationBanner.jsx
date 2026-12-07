@@ -1,4 +1,4 @@
-const STYLES = {
+const LIGHT_STYLES = {
   success: {
     container: 'bg-emerald-50/90 border-emerald-200/90 text-emerald-950 shadow-sm shadow-emerald-900/5',
     badge: 'bg-emerald-100 text-emerald-700',
@@ -25,6 +25,33 @@ const STYLES = {
   },
 };
 
+const DARK_STYLES = {
+  success: {
+    container: 'bg-[#0E2B1E]/90 border-[#34D399]/35 text-[#D1FAE5] shadow-lg shadow-black/25',
+    badge: 'bg-emerald-500/15 text-[#34D399]',
+    icon: 'check_circle',
+    titleDefault: 'Berhasil',
+  },
+  error: {
+    container: 'bg-rose-950/60 border-rose-400/35 text-rose-100 shadow-lg shadow-black/25',
+    badge: 'bg-rose-500/20 text-rose-300',
+    icon: 'error',
+    titleDefault: 'Terjadi Kesalahan',
+  },
+  warning: {
+    container: 'bg-[#F5A623]/12 border-[#F5A623]/40 text-amber-100 shadow-lg shadow-black/25',
+    badge: 'bg-[#F5A623]/20 text-[#F5A623]',
+    icon: 'warning',
+    titleDefault: 'Perhatian',
+  },
+  info: {
+    container: 'bg-[#0E2B1E]/90 border-[#F5A623]/35 text-[#D1FAE5] shadow-lg shadow-black/25',
+    badge: 'bg-[#F5A623]/15 text-[#F5A623]',
+    icon: 'info',
+    titleDefault: 'Informasi',
+  },
+};
+
 /**
  * Komponen notifikasi & pesan error standar Bahasa Indonesia (reusable untuk seluruh tim).
  */
@@ -33,11 +60,13 @@ export default function NotificationBanner({
   title,
   message,
   onClose,
+  dark = false,
   className = '',
 }) {
   if (!message) return null;
 
-  const variant = STYLES[type] || STYLES.info;
+  const palette = dark ? DARK_STYLES : LIGHT_STYLES;
+  const variant = palette[type] || palette.info;
 
   return (
     <div
@@ -67,7 +96,7 @@ export default function NotificationBanner({
           type="button"
           onClick={onClose}
           aria-label="Tutup notifikasi"
-          className="w-8 h-8 rounded-xl flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-black/5 transition-colors shrink-0"
+          className="w-8 h-8 rounded-xl flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-white/10 transition-colors shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>

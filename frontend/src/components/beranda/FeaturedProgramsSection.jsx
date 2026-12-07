@@ -29,15 +29,17 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          badge="Agenda Strategis"
-          titleWhite="Program Kerja"
-          titleGold="Unggulan"
-          subtitle="Rangkaian program prioritas legislatif dan kelembagaan yang dirancang untuk memperkuat representasi mahasiswa Universitas Andalas."
-        />
+        <div className="reveal-card">
+          <SectionHeading
+            badge="Agenda Strategis"
+            titleWhite="Program Kerja"
+            titleGold="Unggulan"
+            subtitle="Rangkaian program prioritas legislatif dan kelembagaan yang dirancang untuk memperkuat representasi mahasiswa Universitas Andalas."
+          />
+        </div>
 
         <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {prokerUnggulan.slice(0, 6).map((item, idx) => {
+          {prokerUnggulan.map((item, idx) => {
             const Icon = PROKER_ICONS[idx % PROKER_ICONS.length];
             const displayNumber =
               item.nomor || String(idx + 1).padStart(2, '0');
@@ -45,7 +47,8 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
             return (
               <article
                 key={item.id || idx}
-                className="group relative overflow-hidden rounded-2xl bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] p-7 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col justify-between"
+                style={{ transitionDelay: `${(idx % 3) * 100}ms` }}
+                className="reveal-card group relative overflow-hidden rounded-2xl bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] p-7 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col justify-between"
               >
                 {/* Garis aksen atas saat hover */}
                 <span

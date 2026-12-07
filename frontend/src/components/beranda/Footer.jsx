@@ -20,6 +20,7 @@ export default function Footer({ beranda }) {
   const telepon = kontak.telepon || '+62 812-6789-0123';
   const jamLayanan = kontak.jamLayanan || 'Senin - Jumat, 09.00 - 17.00 WIB';
   const igUrl = beranda?.instagram_url || 'https://www.instagram.com/mpmkmunand';
+  const youtubeUrl = beranda?.youtube_url || 'https://www.youtube.com';
 
   return (
     <footer className="w-full bg-gradient-to-b from-[#092A1B] to-[#061810] border-t border-[#1E4D37] text-[#D1FAE5]">
@@ -63,7 +64,7 @@ export default function Footer({ beranda }) {
                 <Mail className="w-4 h-4" />
               </a>
               <a
-                href="https://www.youtube.com"
+                href={youtubeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube MPM KM UNAND"

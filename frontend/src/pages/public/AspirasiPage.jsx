@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FieldError, FieldLabel } from '../../components/common/FormModal';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { getErrorMessage } from '../../services/api';
 import {
@@ -12,7 +11,6 @@ import {
   DAFTAR_TOPIK_ASPIRASI,
 } from '../../utils/aspirasiConstants';
 import { formatTanggalBerita } from '../../utils/beritaHelper';
-import { inputClass } from '../../utils/formStyles';
 
 // FR-PUB-05 — Halaman Form Aspirasi & Daftar Aspirasi Terpilih (Anggota 3)
 // NFR-04 — Daftar aspirasi di bawah hanya menampilkan aspirasi yang dipilih Admin
@@ -28,6 +26,36 @@ const INITIAL_FORM = {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_CHARS_REGEX = /^\+?[0-9][0-9\s().-]{7,24}$/;
+
+function darkInputClass(hasError) {
+  return `block w-full rounded-xl text-sm text-white bg-[#071A12]/85 px-4 outline-none transition-all duration-200 placeholder:text-[#CBD5E1]/45 ${
+    hasError
+      ? 'border border-rose-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-400/25'
+      : 'border border-[#1E4D37] hover:border-emerald-400/40 focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20'
+  }`;
+}
+
+function DarkFieldLabel({ htmlFor, required = false, children }) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="block text-xs font-bold uppercase tracking-wider text-[#D1FAE5] mb-2"
+    >
+      {children}
+      {required && <span className="text-[#F5A623] ml-0.5">*</span>}
+    </label>
+  );
+}
+
+function DarkFieldError({ message }) {
+  if (!message) return null;
+  return (
+    <p className="mt-1.5 text-xs font-semibold text-rose-300 flex items-center gap-1">
+      <span className="material-symbols-outlined text-[15px]">error</span>
+      {message}
+    </p>
+  );
+}
 
 function isValidKontakInput(value) {
   const trimmed = String(value ?? '').trim();
@@ -72,11 +100,11 @@ function PublicAspirasiCard({ item }) {
   const icon = pickSubjekIcon(item.subjek);
 
   return (
-    <article className="bg-white rounded-3xl border border-slate-200/85 p-6 shadow-[0_8px_28px_-14px_rgba(0,53,39,0.1)] hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_16px_36px_-14px_rgba(0,53,39,0.18)] transition-all duration-300 flex flex-col justify-between gap-5">
+    <article className="bg-[#0E2B1E]/85 backdrop-blur-md rounded-2xl border border-[#1E4D37] p-6 shadow-xl shadow-black/25 hover:-translate-y-1 hover:border-[#F5A623]/60 transition-all duration-300 flex flex-col justify-between gap-5">
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/80 leading-snug">
-            <span className="material-symbols-outlined text-[16px] text-emerald-700 shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 text-[#34D399] border border-emerald-400/25 leading-snug">
+            <span className="material-symbols-outlined text-[16px] text-[#F5A623] shrink-0">
               {icon}
             </span>
             <span>{item.subjek}</span>
@@ -84,8 +112,9 @@ function PublicAspirasiCard({ item }) {
         </div>
 
         <p
-          className={`text-sm sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-line break-words ${expanded ? '' : 'line-clamp-4'
-            }`}
+          className={`text-sm sm:text-[15px] text-[#D1FAE5]/95 leading-relaxed whitespace-pre-line break-words ${
+            expanded ? '' : 'line-clamp-4'
+          }`}
         >
           {item.isi_aspirasi}
         </p>
@@ -94,7 +123,7 @@ function PublicAspirasiCard({ item }) {
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="text-xs font-bold text-emerald-700 hover:text-primary inline-flex items-center gap-1"
+            className="text-xs font-bold text-[#34D399] hover:text-[#F5A623] inline-flex items-center gap-1 transition-colors"
           >
             {expanded ? 'Tampilkan ringkas' : 'Baca selengkapnya'}
             <span className="material-symbols-outlined text-[15px]">
@@ -104,14 +133,14 @@ function PublicAspirasiCard({ item }) {
         )}
       </div>
 
-      <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <div className="pt-3.5 border-t border-[#1E4D37] flex items-center justify-between text-xs text-[#CBD5E1]/80">
         <span className="inline-flex items-center gap-1.5 font-medium">
-          <span className="material-symbols-outlined text-[15px] text-emerald-700">
+          <span className="material-symbols-outlined text-[15px] text-[#F5A623]">
             calendar_today
           </span>
           {formatTanggalBerita(item.created_at)}
         </span>
-        <span className="text-[11px] font-semibold text-emerald-800/80">
+        <span className="text-[11px] font-semibold text-[#34D399]">
           Aspirasi Mahasiswa
         </span>
       </div>
@@ -279,26 +308,31 @@ export default function AspirasiPage() {
   const isiLength = form.isi_aspirasi.length;
 
   return (
-    <div className="bg-slate-50/60 min-h-[70vh]">
+    <div className="bg-[#071A12] text-white min-h-[75vh]">
       {/* HERO HEADER */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#003527] via-[#064e3b] to-emerald-800 text-white">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#0E3A26] via-[#0B2419] to-[#071A12] border-b border-[#1E4D37]">
         <div
           aria-hidden="true"
-          className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+          className="absolute inset-0 bg-dot-grid-dark opacity-50 pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute -left-24 -bottom-24 w-72 h-72 rounded-full bg-secondary-fixed/10 blur-3xl pointer-events-none"
+          className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl pointer-events-none"
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/20">
-            <span className="material-symbols-outlined text-[14px]">campaign</span>
+        <div
+          aria-hidden="true"
+          className="absolute -left-24 -bottom-24 w-72 h-72 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+        />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
             Kanal Komunikasi Dua Arah
           </span>
-          <h1 className="mt-3 font-display text-display-mobile sm:text-display">
-            Aspirasi &amp; Masukan
+          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+            Aspirasi &amp; <span className="text-[#F5A623]">Masukan</span>
           </h1>
-          <p className="mt-3 max-w-2xl text-sm sm:text-base text-emerald-50/85 leading-relaxed">
+          <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
+          <p className="mt-4 max-w-2xl text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed">
             Ruang resmi bagi seluruh mahasiswa Universitas Andalas untuk menyuarakan
             gagasan, keresahan, dan masukan konstruktif kepada parlemen mahasiswa.
           </p>
@@ -306,36 +340,36 @@ export default function AspirasiPage() {
       </section>
 
       {/* KONTEN UTAMA */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* KOLOM KIRI / SAMPING: TIPOGRAFI AJAKAN INSPIRATIF */}
           <aside className="lg:col-span-5 lg:sticky lg:top-28">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#00281d] via-[#003829] to-[#064e3b] text-white p-7 sm:p-9 lg:p-10 shadow-[0_20px_50px_-20px_rgba(0,53,39,0.55)] border border-emerald-800/40">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#103A27] via-[#0E2B1E] to-[#0B2419] text-white p-7 sm:p-9 lg:p-10 shadow-2xl shadow-black/40 border border-[#F5A623]/35">
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-grid-pattern-dark opacity-30 pointer-events-none"
+                className="absolute inset-0 bg-dot-grid-dark opacity-45 pointer-events-none"
               />
               <div
                 aria-hidden="true"
-                className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-secondary-fixed/15 blur-3xl pointer-events-none"
+                className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-[#F5A623]/18 blur-3xl pointer-events-none"
               />
               <div
                 aria-hidden="true"
-                className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+                className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none"
               />
 
               {/* Ornamen Tanda Kutip Editorial */}
               <span
                 aria-hidden="true"
-                className="absolute right-6 top-3 font-serif text-[120px] leading-none text-white/[0.06] select-none pointer-events-none"
+                className="absolute right-6 top-3 font-serif text-[120px] leading-none text-[#F5A623]/[0.08] select-none pointer-events-none"
               >
                 &ldquo;
               </span>
 
               <div className="relative z-10 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
-                  <span className="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse" />
-                  <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-100">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5A623]/15 border border-[#F5A623]/35">
+                  <span className="w-2 h-2 rounded-full bg-[#F5A623] animate-pulse" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F5A623]">
                     Suara Mahasiswa Andalas
                   </span>
                 </div>
@@ -344,39 +378,39 @@ export default function AspirasiPage() {
                   <p className="font-display text-2xl sm:text-3xl lg:text-[32px] font-extrabold leading-[1.2] tracking-tight text-white">
                     Jangan Biarkan Gagasanmu Berhenti di Ruang Kelas.
                   </p>
-                  <p className="font-display text-xl sm:text-2xl font-extrabold leading-snug bg-gradient-to-r from-secondary-fixed via-emerald-200 to-white bg-clip-text text-transparent">
+                  <p className="font-serif italic text-xl sm:text-2xl font-bold leading-snug text-[#F5A623]">
                     Ayo, Salurkan Aspirasimu!
                   </p>
                 </div>
 
-                <div className="w-14 h-1 rounded-full bg-gradient-to-r from-secondary-fixed to-emerald-400/40" />
+                <div className="w-12 h-[3px] rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
 
-                <p className="text-sm sm:text-[15px] text-emerald-50/85 leading-relaxed">
+                <p className="text-sm sm:text-[15px] text-[#D1FAE5]/90 leading-relaxed">
                   Setiap perubahan besar di kampus selalu berawal dari satu keberanian
                   untuk bersuara. Sampaikan keresahan, kritik membangun, maupun ide
                   terbaikmu dari fakultas mana pun. Parlemen hadir untuk mendengar dan
                   mengawalnya.
                 </p>
 
-                <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 py-3 px-2">
-                    <span className="material-symbols-outlined text-[20px] text-secondary-fixed">
+                <div className="pt-5 border-t border-[#1E4D37] grid grid-cols-3 gap-2.5 text-center">
+                  <div className="rounded-2xl bg-[#071A12]/65 border border-[#1E4D37] py-3.5 px-2">
+                    <span className="material-symbols-outlined text-[20px] text-[#F5A623]">
                       record_voice_over
                     </span>
                     <p className="mt-1 text-[11px] font-bold tracking-wide text-white">
                       Didengar
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 py-3 px-2">
-                    <span className="material-symbols-outlined text-[20px] text-secondary-fixed">
+                  <div className="rounded-2xl bg-[#071A12]/65 border border-[#1E4D37] py-3.5 px-2">
+                    <span className="material-symbols-outlined text-[20px] text-[#34D399]">
                       balance
                     </span>
                     <p className="mt-1 text-[11px] font-bold tracking-wide text-white">
                       Dikaji
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-white/[0.06] border border-white/10 py-3 px-2">
-                    <span className="material-symbols-outlined text-[20px] text-secondary-fixed">
+                  <div className="rounded-2xl bg-[#071A12]/65 border border-[#1E4D37] py-3.5 px-2">
+                    <span className="material-symbols-outlined text-[20px] text-[#F5A623]">
                       gavel
                     </span>
                     <p className="mt-1 text-[11px] font-bold tracking-wide text-white">
@@ -385,7 +419,7 @@ export default function AspirasiPage() {
                   </div>
                 </div>
 
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/70 text-center pt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#34D399]/80 text-center pt-1">
                   MPM KM Universitas Andalas
                 </p>
               </div>
@@ -395,62 +429,63 @@ export default function AspirasiPage() {
           {/* KOLOM KANAN: FORMULIR PENGIRIMAN / TANDA TERIMA */}
           <div className="lg:col-span-7" ref={confirmationRef}>
             {submittedReceipt ? (
-              <div className="bg-white rounded-3xl border border-emerald-200/90 p-6 sm:p-10 shadow-[0_12px_38px_-14px_rgba(0,53,39,0.14)] space-y-6">
+              <div className="bg-[#0E2B1E]/85 backdrop-blur-md rounded-3xl border border-[#F5A623]/40 p-6 sm:p-10 shadow-2xl shadow-black/35 space-y-6">
                 <NotificationBanner
+                  dark
                   type="success"
                   title="Aspirasi Berhasil Terkirim"
                   message={submittedReceipt.message}
                 />
 
-                <div className="rounded-2xl bg-emerald-50/60 border border-emerald-200/70 p-5 sm:p-6 space-y-4">
+                <div className="rounded-2xl bg-[#071A12]/75 border border-[#1E4D37] p-5 sm:p-6 space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#003527] text-secondary-fixed flex items-center justify-center shrink-0 shadow-sm">
+                    <div className="w-11 h-11 rounded-2xl bg-[#F5A623] text-[#061A11] flex items-center justify-center shrink-0 shadow-sm">
                       <span className="material-symbols-outlined text-[22px]">
                         verified
                       </span>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
                         Tanda Terima Digital
                       </p>
-                      <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-white">
                         Bukti Pencatatan Aspirasi Mahasiswa
                       </h2>
                     </div>
                   </div>
 
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-emerald-200/60 text-sm">
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-[#1E4D37] text-sm">
                     {submittedReceipt.id && (
                       <div>
-                        <dt className="text-xs text-slate-500 font-medium">
+                        <dt className="text-xs text-[#CBD5E1]/75 font-medium">
                           Kode Referensi
                         </dt>
-                        <dd className="font-mono font-bold text-primary mt-0.5">
+                        <dd className="font-mono font-bold text-[#F5A623] mt-0.5">
                           #ASP-{String(submittedReceipt.id).padStart(4, '0')}
                         </dd>
                       </div>
                     )}
                     <div>
-                      <dt className="text-xs text-slate-500 font-medium">
+                      <dt className="text-xs text-[#CBD5E1]/75 font-medium">
                         Waktu Diterima
                       </dt>
-                      <dd className="font-semibold text-slate-800 mt-0.5">
+                      <dd className="font-semibold text-white mt-0.5">
                         {formatWaktuKirim(submittedReceipt.created_at)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 font-medium">
+                      <dt className="text-xs text-[#CBD5E1]/75 font-medium">
                         Fakultas Asal
                       </dt>
-                      <dd className="font-semibold text-slate-900 mt-0.5">
+                      <dd className="font-semibold text-white mt-0.5">
                         {submittedReceipt.fakultas}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 font-medium">
+                      <dt className="text-xs text-[#CBD5E1]/75 font-medium">
                         Subjek / Topik Aspirasi
                       </dt>
-                      <dd className="font-semibold text-slate-900 mt-0.5 break-words">
+                      <dd className="font-semibold text-white mt-0.5 break-words">
                         {submittedReceipt.subjek}
                       </dd>
                     </div>
@@ -461,7 +496,7 @@ export default function AspirasiPage() {
                   <button
                     type="button"
                     onClick={handleSendAnother}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-semibold shadow-md shadow-emerald-900/20 hover:-translate-y-0.5 transition-all"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] text-sm font-bold shadow-lg shadow-[#F5A623]/20 hover:-translate-y-0.5 transition-all"
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       add_comment
@@ -470,7 +505,7 @@ export default function AspirasiPage() {
                   </button>
                   <Link
                     to="/berita"
-                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-[#1E4D37] bg-[#071A12]/80 hover:bg-[#145335] text-[#D1FAE5] hover:text-[#F5A623] text-sm font-semibold transition-colors"
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       newspaper
@@ -480,20 +515,20 @@ export default function AspirasiPage() {
                 </div>
               </div>
             ) : (
-              <section className="bg-white rounded-3xl border border-slate-200/85 p-6 sm:p-8 lg:p-10 shadow-[0_10px_36px_-14px_rgba(0,53,39,0.1)]">
-                <div className="pb-6 border-b border-slate-100 flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-primary flex items-center justify-center shrink-0">
+              <section className="bg-[#0E2B1E]/85 backdrop-blur-md rounded-3xl border border-[#1E4D37] p-6 sm:p-8 lg:p-10 shadow-2xl shadow-black/35">
+                <div className="pb-6 border-b border-[#1E4D37] flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-[#F5A623]/15 border border-[#F5A623]/30 text-[#F5A623] flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[22px]">
                       rate_review
                     </span>
                   </div>
                   <div>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-white">
                       Formulir Aspirasi &amp; Masukan
                     </h2>
-                    <p className="mt-1 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    <p className="mt-1 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                       Lengkapi kolom bertanda wajib (
-                      <span className="text-rose-600 font-bold">*</span>) di bawah ini
+                      <span className="text-[#F5A623] font-bold">*</span>) di bawah ini
                       untuk mengirimkan aspirasi Anda.
                     </p>
                   </div>
@@ -506,6 +541,7 @@ export default function AspirasiPage() {
                 >
                   {submitError && (
                     <NotificationBanner
+                      dark
                       type="error"
                       title="Pengiriman Belum Berhasil"
                       message={submitError}
@@ -515,9 +551,9 @@ export default function AspirasiPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                      <FieldLabel htmlFor="aspirasi-nama" required>
+                      <DarkFieldLabel htmlFor="aspirasi-nama" required>
                         Nama / Identitas Pengirim
-                      </FieldLabel>
+                      </DarkFieldLabel>
                       <input
                         id="aspirasi-nama"
                         name="nama_pengirim"
@@ -526,18 +562,18 @@ export default function AspirasiPage() {
                         onChange={handleChange}
                         maxLength={150}
                         placeholder="Masukkan nama atau inisial"
-                        className={`${inputClass(fieldErrors.nama_pengirim)} py-2.5`}
+                        className={`${darkInputClass(fieldErrors.nama_pengirim)} py-2.5`}
                       />
-                      <FieldError message={fieldErrors.nama_pengirim} />
+                      <DarkFieldError message={fieldErrors.nama_pengirim} />
                     </div>
 
                     <div>
                       <label
                         htmlFor="aspirasi-kontak"
-                        className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#D1FAE5] mb-2"
                       >
                         Kontak (Email / WhatsApp)
-                        <span className="ml-1.5 text-[11px] font-medium normal-case tracking-normal text-slate-400">
+                        <span className="ml-1.5 text-[11px] font-medium normal-case tracking-normal text-[#CBD5E1]/60">
                           (Opsional)
                         </span>
                       </label>
@@ -549,53 +585,57 @@ export default function AspirasiPage() {
                         onChange={handleChange}
                         maxLength={150}
                         placeholder="email@student.unand.ac.id / 0812xxxx"
-                        className={`${inputClass(fieldErrors.kontak)} py-2.5`}
+                        className={`${darkInputClass(fieldErrors.kontak)} py-2.5`}
                       />
-                      <FieldError message={fieldErrors.kontak} />
+                      <DarkFieldError message={fieldErrors.kontak} />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                      <FieldLabel htmlFor="aspirasi-fakultas" required>
+                      <DarkFieldLabel htmlFor="aspirasi-fakultas" required>
                         Fakultas
-                      </FieldLabel>
+                      </DarkFieldLabel>
                       <select
                         id="aspirasi-fakultas"
                         name="fakultas"
                         value={form.fakultas}
                         onChange={handleChange}
-                        className={`${inputClass(fieldErrors.fakultas)} py-2.5`}
+                        className={`${darkInputClass(fieldErrors.fakultas)} py-2.5`}
                       >
-                        <option value="">Pilih fakultas...</option>
+                        <option value="" className="bg-[#0B2419]">
+                          Pilih fakultas...
+                        </option>
                         {DAFTAR_FAKULTAS_UNAND.map((fak) => (
-                          <option key={fak} value={fak}>
+                          <option key={fak} value={fak} className="bg-[#0B2419]">
                             {fak}
                           </option>
                         ))}
                       </select>
-                      <FieldError message={fieldErrors.fakultas} />
+                      <DarkFieldError message={fieldErrors.fakultas} />
                     </div>
 
                     <div>
-                      <FieldLabel htmlFor="aspirasi-subjek" required>
+                      <DarkFieldLabel htmlFor="aspirasi-subjek" required>
                         Subjek / Topik Aspirasi
-                      </FieldLabel>
+                      </DarkFieldLabel>
                       <select
                         id="aspirasi-subjek"
                         name="subjek"
                         value={form.subjek}
                         onChange={handleChange}
-                        className={`${inputClass(fieldErrors.subjek)} py-2.5`}
+                        className={`${darkInputClass(fieldErrors.subjek)} py-2.5`}
                       >
-                        <option value="">Pilih subjek / topik...</option>
+                        <option value="" className="bg-[#0B2419]">
+                          Pilih subjek / topik...
+                        </option>
                         {DAFTAR_TOPIK_ASPIRASI.map((topik) => (
-                          <option key={topik} value={topik}>
+                          <option key={topik} value={topik} className="bg-[#0B2419]">
                             {topik}
                           </option>
                         ))}
                       </select>
-                      <FieldError message={fieldErrors.subjek} />
+                      <DarkFieldError message={fieldErrors.subjek} />
                     </div>
                   </div>
 
@@ -603,14 +643,15 @@ export default function AspirasiPage() {
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <label
                         htmlFor="aspirasi-isi"
-                        className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#D1FAE5]"
                       >
                         Isi Aspirasi &amp; Masukan
-                        <span className="text-rose-600 ml-0.5">*</span>
+                        <span className="text-[#F5A623] ml-0.5">*</span>
                       </label>
                       <span
-                        className={`text-[11px] font-medium ${isiLength > 5000 ? 'text-rose-600 font-bold' : 'text-slate-400'
-                          }`}
+                        className={`text-[11px] font-medium ${
+                          isiLength > 5000 ? 'text-rose-400 font-bold' : 'text-[#CBD5E1]/70'
+                        }`}
                       >
                         {isiLength.toLocaleString('id-ID')} / 5.000 karakter
                       </span>
@@ -623,14 +664,14 @@ export default function AspirasiPage() {
                       onChange={handleChange}
                       maxLength={5000}
                       placeholder="Tuliskan aspirasi, kritik membangun, atau usulan solusi Anda secara jelas..."
-                      className={`${inputClass(fieldErrors.isi_aspirasi)} py-3 leading-relaxed`}
+                      className={`${darkInputClass(fieldErrors.isi_aspirasi)} py-3 leading-relaxed`}
                     />
-                    <FieldError message={fieldErrors.isi_aspirasi} />
+                    <DarkFieldError message={fieldErrors.isi_aspirasi} />
                   </div>
 
-                  <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="material-symbols-outlined text-[17px] text-emerald-700 shrink-0">
+                  <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#1E4D37]">
+                    <div className="flex items-center gap-2 text-xs text-[#34D399]">
+                      <span className="material-symbols-outlined text-[17px] text-[#F5A623] shrink-0">
                         lock
                       </span>
                       <span>
@@ -641,11 +682,11 @@ export default function AspirasiPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#003527] to-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-900/20 hover:shadow-xl hover:shadow-emerald-900/30 hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-60 shrink-0"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] text-sm font-extrabold shadow-lg shadow-[#F5A623]/25 hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-60 shrink-0"
                     >
                       {submitting ? (
                         <>
-                          <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                          <span className="w-4 h-4 border-2 border-[#061A11]/40 border-t-[#061A11] rounded-full animate-spin" />
                           <span>Mengirim Aspirasi...</span>
                         </>
                       ) : (
@@ -665,17 +706,17 @@ export default function AspirasiPage() {
         </div>
 
         {/* DAFTAR ASPIRASI TERPILIH (TANPA NAMA PENGIRIM) */}
-        <section className="pt-4 border-t border-slate-200/80 space-y-6">
+        <section className="pt-10 border-t border-[#1E4D37] space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+              <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#34D399]">
+                <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
                 Suara Mahasiswa Terpilih
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Aspirasi yang Telah Masuk
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Aspirasi yang <span className="text-[#F5A623]">Telah Masuk</span>
               </h2>
-              <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">
+              <p className="text-sm text-[#CBD5E1] max-w-2xl leading-relaxed">
                 Aspirasi dan masukan mahasiswa yang telah dihimpun parlemen. Demi
                 menjaga privasi, identitas pengirim tidak ditampilkan.
               </p>
@@ -686,10 +727,11 @@ export default function AspirasiPage() {
                 <button
                   type="button"
                   onClick={() => setSubjekFilter('')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${!subjekFilter
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
-                    }`}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                    !subjekFilter
+                      ? 'bg-[#F5A623] text-[#061A11] border-[#F5A623]'
+                      : 'bg-[#0E2B1E] text-[#D1FAE5] border-[#1E4D37] hover:border-[#F5A623]/60 hover:text-[#F5A623]'
+                  }`}
                 >
                   Semua Topik
                 </button>
@@ -700,10 +742,11 @@ export default function AspirasiPage() {
                       key={subj}
                       type="button"
                       onClick={() => setSubjekFilter(subj)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${active
-                          ? 'bg-primary text-white border-primary'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
-                        }`}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                        active
+                          ? 'bg-[#F5A623] text-[#061A11] border-[#F5A623]'
+                          : 'bg-[#0E2B1E] text-[#D1FAE5] border-[#1E4D37] hover:border-[#F5A623]/60 hover:text-[#F5A623]'
+                      }`}
                     >
                       {subj}
                     </button>
@@ -718,19 +761,19 @@ export default function AspirasiPage() {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-48 bg-white rounded-3xl border border-slate-200/80"
+                  className="h-48 bg-[#0E2B1E] rounded-2xl border border-[#1E4D37]"
                 />
               ))}
             </div>
           ) : filteredPublikList.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-10 text-center">
-              <span className="material-symbols-outlined text-[36px] text-slate-300">
+            <div className="bg-[#0E2B1E]/60 rounded-2xl border border-dashed border-[#1E4D37] p-8 sm:p-10 text-center">
+              <span className="material-symbols-outlined text-[36px] text-[#34D399]/60">
                 forum
               </span>
-              <p className="mt-2 text-sm font-semibold text-slate-600">
+              <p className="mt-2 text-sm font-semibold text-white">
                 Belum ada aspirasi terpilih yang ditampilkan saat ini.
               </p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#CBD5E1]/75">
                 Sampaikan aspirasimu melalui formulir di atas untuk ikut mendorong
                 perubahan bersama!
               </p>

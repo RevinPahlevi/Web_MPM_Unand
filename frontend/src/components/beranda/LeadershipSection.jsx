@@ -30,15 +30,17 @@ export default function LeadershipSection({ pimpinan = [] }) {
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading
-          badge="Pimpinan Parlemen"
-          titleWhite="Pimpinan"
-          titleGold="MPM KM UNAND"
-          subtitle="Jajaran pimpinan utama yang mengoordinasikan fungsi legislasi, pengawasan, serta penyaluran aspirasi mahasiswa Universitas Andalas."
-        />
+        <div className="reveal-card">
+          <SectionHeading
+            badge="Pimpinan Parlemen"
+            titleWhite="Pimpinan"
+            titleGold="MPM KM UNAND"
+            subtitle="Jajaran pimpinan utama yang mengoordinasikan fungsi legislasi, pengawasan, serta penyaluran aspirasi mahasiswa Universitas Andalas."
+          />
+        </div>
 
-        {/* Podium Hierarkis 3 Kolom (Ketua Umum di tengah desktop, paling atas di mobile) */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-end max-w-5xl mx-auto">
+        {/* Podium 3 Kolom Sejajar Sama Tinggi (Ketua Umum di tengah desktop, paling atas di mobile) */}
+        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch max-w-5xl mx-auto">
           {ordered.map((person, index) => {
             const isKetuaUmum =
               index === 1 ||
@@ -48,9 +50,10 @@ export default function LeadershipSection({ pimpinan = [] }) {
             return (
               <article
                 key={person.id || index}
-                className={`group relative rounded-2xl overflow-hidden bg-[#0E2B1E] transition-all duration-300 flex flex-col ${
+                style={{ transitionDelay: `${index * 110}ms` }}
+                className={`reveal-card group relative h-full rounded-2xl overflow-hidden bg-[#0E2B1E] transition-all duration-300 flex flex-col ${
                   isKetuaUmum
-                    ? 'order-first md:order-none md:-translate-y-4 md:scale-[1.04] border-2 border-[#F5A623]/70 shadow-[0_0_45px_-10px_rgba(245,166,35,0.32)] hover:border-[#F5A623]'
+                    ? 'order-first md:order-none border-2 border-[#F5A623]/75 shadow-[0_0_45px_-10px_rgba(245,166,35,0.32)] hover:-translate-y-1.5 hover:border-[#F5A623]'
                     : 'border border-[#1E4D37] hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35'
                 }`}
               >
@@ -132,7 +135,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
         </div>
 
         {/* Tombol Bawah Terpusat */}
-        <div className="mt-12 text-center">
+        <div className="reveal-card mt-12 text-center">
           <Link
             to="/kepengurusan"
             className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-white hover:text-[#F5A623] text-sm font-bold shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-0.5"

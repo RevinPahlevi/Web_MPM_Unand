@@ -31,19 +31,26 @@ export default function KepengurusanPage() {
   const linkFor = (unit) => `/kepengurusan/${unit.id}${periodeQuery}`;
 
   return (
-    <div className="bg-slate-50/60 min-h-[70vh]">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#003527] via-[#064e3b] to-emerald-800 text-white">
+    <div className="bg-[#071A12] text-white min-h-[75vh]">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#0E3A26] via-[#0B2419] to-[#071A12] border-b border-[#1E4D37]">
         <div
           aria-hidden="true"
-          className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
+          className="absolute inset-0 bg-dot-grid-dark opacity-50 pointer-events-none"
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 border border-white/20">
-            <span className="material-symbols-outlined text-[14px]">groups</span>
+        <div
+          aria-hidden="true"
+          className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl pointer-events-none"
+        />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
             Struktur Lembaga
           </span>
-          <h1 className="mt-3 font-display text-display-mobile sm:text-display">Kepengurusan</h1>
-          <p className="mt-3 max-w-2xl text-sm sm:text-base text-emerald-50/85 leading-relaxed">
+          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+            Struktur <span className="text-[#F5A623]">Kepengurusan</span>
+          </h1>
+          <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
+          <p className="mt-4 max-w-2xl text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed">
             Susunan pimpinan, alat kelengkapan, dan pengurus Majelis Permusyawaratan Mahasiswa KM
             Universitas Andalas dari periode ke periode.
           </p>
@@ -51,11 +58,12 @@ export default function KepengurusanPage() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-12">
-        {error && <NotificationBanner type="error" message={error} />}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
+        {error && <NotificationBanner dark type="error" message={error} />}
 
         {periode && !periode.aktif && (
           <NotificationBanner
+            dark
             type="info"
             title={`Arsip ${labelPeriode(periode)}`}
             message={`Anda sedang melihat susunan kepengurusan ${labelPeriode(periode)}${
@@ -68,18 +76,18 @@ export default function KepengurusanPage() {
 
         {loading ? (
           <div className="space-y-10 animate-pulse">
-            <div className="h-72 rounded-3xl bg-emerald-100" />
-            <div className="mx-auto max-w-md h-96 rounded-2xl bg-slate-200/70" />
+            <div className="h-72 rounded-3xl bg-[#0E2B1E] border border-[#1E4D37]" />
+            <div className="mx-auto max-w-md h-96 rounded-2xl bg-[#0E2B1E] border border-[#1E4D37]" />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-96 rounded-2xl bg-slate-200/60" />
+                <div key={i} className="h-96 rounded-2xl bg-[#0E2B1E] border border-[#1E4D37]" />
               ))}
             </div>
           </div>
         ) : !error && list.length === 0 && roots.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center">
-            <span className="material-symbols-outlined text-[40px] text-slate-300">group_off</span>
-            <p className="mt-2 font-semibold text-slate-700">
+          <div className="bg-[#0E2B1E]/60 rounded-2xl border border-dashed border-[#1E4D37] p-10 text-center">
+            <span className="material-symbols-outlined text-[40px] text-[#34D399]/60">group_off</span>
+            <p className="mt-2 font-semibold text-white">
               Data kepengurusan {periode ? labelPeriode(periode) : ''} belum tersedia.
             </p>
           </div>
@@ -101,7 +109,7 @@ export default function KepengurusanPage() {
                     <>
                       {/* Garis penghubung puncak -> lembaga */}
                       <div aria-hidden="true" className="flex justify-center">
-                        <span className="block w-px h-10 bg-gradient-to-b from-emerald-600/70 to-emerald-600/10" />
+                        <span className="block w-px h-10 bg-gradient-to-b from-[#F5A623]/70 to-[#1E4D37]" />
                       </div>
                       <UnitGrid units={root.children} linkFor={linkFor} />
                     </>
@@ -112,14 +120,14 @@ export default function KepengurusanPage() {
 
             {tanpaUnit.length > 0 && (
               <section>
-                <h2 className="font-display text-title-lg text-primary text-center mb-6">
-                  Pengurus Lainnya
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white text-center mb-6">
+                  Pengurus <span className="text-[#F5A623]">Lainnya</span>
                 </h2>
                 <PengurusGrid members={tanpaUnit} />
               </section>
             )}
 
-            <p className="text-center text-xs text-slate-400">
+            <p className="text-center text-xs text-[#CBD5E1]/70">
               Klik salah satu kartu untuk melihat deskripsi dan daftar pengurusnya.
             </p>
           </>

@@ -232,3 +232,25 @@
   background-size: 26px 26px;
   background-image: radial-gradient(rgba(52, 211, 153, 0.14) 1px, transparent 1px);
 }
+
+/* Marquee seamless editorial PARLEMEN ARUNIKA MANDALA */
+@keyframes arunikaMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.arunika-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: arunikaMarquee 26s linear infinite;
+  will-change: transform;
+}
+
+.arunika-marquee-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1.25px rgba(245, 166, 35, 0.48);
+}

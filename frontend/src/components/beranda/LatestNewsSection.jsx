@@ -21,7 +21,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
     <section className="relative w-full bg-[#0B2419] py-20 lg:py-24 border-y border-[#1E4D37]/60 overflow-hidden">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Split Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="reveal-card flex flex-col md:flex-row md:items-end justify-between gap-6">
           <SectionHeading
             align="left"
             badge="Informasi Terkini"
@@ -57,7 +57,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
           </div>
         ) : latestItems.length === 0 ? (
           /* Empty State Bahasa Indonesia */
-          <div className="mt-12 rounded-2xl bg-[#0E2B1E]/75 border border-[#1E4D37] p-12 text-center max-w-2xl mx-auto">
+          <div className="reveal-card mt-12 rounded-2xl bg-[#0E2B1E]/75 border border-[#1E4D37] p-12 text-center max-w-2xl mx-auto">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-400/25 text-[#34D399] flex items-center justify-center mb-4">
               <Newspaper className="w-7 h-7" />
             </div>
@@ -73,7 +73,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
         ) : (
           /* Grid 3 Berita Terbaru */
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {latestItems.map((item) => {
+            {latestItems.map((item, idx) => {
               const thumbUrl = resolveMediaUrl(item.gambar_url);
               const isRealId =
                 typeof item.id === 'number' || /^\d+$/.test(String(item.id));
@@ -82,7 +82,8 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
               return (
                 <article
                   key={item.id}
-                  className="group rounded-2xl overflow-hidden bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col"
+                  style={{ transitionDelay: `${idx * 100}ms` }}
+                  className="reveal-card group rounded-2xl overflow-hidden bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col"
                 >
                   {/* Thumbnail aspect-video + floating date pill */}
                   <Link

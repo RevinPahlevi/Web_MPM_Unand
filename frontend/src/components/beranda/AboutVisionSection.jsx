@@ -7,7 +7,12 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { parseMisiItems, parseParagraphs } from '../../utils/berandaParser';
+import {
+  parseMisiItems,
+  parseParagraphs,
+  resolveMediaUrl,
+} from '../../utils/berandaParser';
+import logoArunika from '../../pages/public/arunikamandala.png';
 import SectionHeading from './SectionHeading';
 
 const FOUR_PILLARS = [
@@ -44,6 +49,18 @@ const FOUR_PILLARS = [
 export default function AboutVisionSection({ beranda }) {
   const paragraphs = parseParagraphs(beranda?.deskripsi_mpm);
   const misiItems = parseMisiItems(beranda?.misi);
+  const kabinetLogoUrl = resolveMediaUrl(beranda?.logo_kabinet) || logoArunika;
+  const namaKabinet = beranda?.nama_kabinet || 'Arunika Mandala';
+  const pillars = FOUR_PILLARS.map((defaultPillar, idx) => {
+    const custom = Array.isArray(beranda?.pilar_utama)
+      ? beranda.pilar_utama[idx]
+      : null;
+    return {
+      ...defaultPillar,
+      title: custom?.title?.trim() || defaultPillar.title,
+      description: custom?.description?.trim() || defaultPillar.description,
+    };
+  });
 
   return (
     <section
@@ -60,29 +77,76 @@ export default function AboutVisionSection({ beranda }) {
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header & Deskripsi Terpusat */}
-        <SectionHeading
-          badge="Tentang Kami"
-          titleWhite="Mengenal"
-          titleGold="MPM KM UNAND"
-        />
+        {/* Header & Deskripsi Berdampingan dengan Logo Arunika Mandala */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Kolom Kiri: Logo Arunika Mandala */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center reveal-card">
+            <div className="relative flex items-center justify-center p-6 sm:p-8">
+              {/* Pendar cahaya ambient emerald & emas di belakang logo */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -bottom-2 -right-2 w-36 h-36 rounded-full bg-[#F5A623]/15 blur-2xl pointer-events-none"
+              />
+              <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl bg-[#0E2B1E]/60 backdrop-blur-md border border-[#1E4D37] hover:border-[#F5A623]/50 p-7 sm:p-8 flex items-center justify-center shadow-2xl shadow-black/35 transition-all duration-500 hover:-translate-y-1">
+                <img
+                  src={kabinetLogoUrl}
+                  alt={`Logo ${namaKabinet} MPM KM Universitas Andalas`}
+                  loading="lazy"
+                  className="w-full h-full object-contain drop-shadow-[0_14px_28px_rgba(16,185,129,0.28)]"
+                />
+              </div>
+            </div>
+            <span className="mt-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0E2B1E]/80 border border-[#1E4D37] text-[11px] font-bold uppercase tracking-[0.16em] text-[#D1FAE5]/85">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
+              {namaKabinet} • {beranda?.periode_aktif || 'Periode 2025/2026'}
+            </span>
+          </div>
 
-        <div className="mt-8 max-w-3xl mx-auto text-center space-y-4 text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed">
-          {paragraphs.length > 0 ? (
-            paragraphs.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)
-          ) : (
-            <p>{beranda?.deskripsi_mpm}</p>
-          )}
+          {/* Kolom Kanan: Judul & Deskripsi MPM KM UNAND */}
+          <div
+            className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left reveal-card"
+            style={{ transitionDelay: '100ms' }}
+          >
+            <div className="hidden lg:block">
+              <SectionHeading
+                align="left"
+                badge="Tentang Kami"
+                titleWhite="Mengenal"
+                titleGold="MPM KM UNAND"
+              />
+            </div>
+            <div className="lg:hidden">
+              <SectionHeading
+                align="center"
+                badge="Tentang Kami"
+                titleWhite="Mengenal"
+                titleGold="MPM KM UNAND"
+              />
+            </div>
+
+            <div className="mt-7 space-y-4 text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed max-w-2xl">
+              {paragraphs.length > 0 ? (
+                paragraphs.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)
+              ) : (
+                <p>{beranda?.deskripsi_mpm}</p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Grid 4 Pilar Ringkas */}
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {FOUR_PILLARS.map((pillar) => {
+          {pillars.map((pillar, idx) => {
             const Icon = pillar.icon;
             return (
               <div
                 key={pillar.title}
-                className="group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-4"
+                style={{ transitionDelay: `${idx * 90}ms` }}
+                className="reveal-card group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-4"
               >
                 <div
                   className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${pillar.accent}`}
@@ -103,7 +167,7 @@ export default function AboutVisionSection({ beranda }) {
         </div>
 
         {/* Blok Misi & Visi (Split Card Terpadu) */}
-        <div className="mt-14 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-[#1E4D37] shadow-2xl shadow-black/35">
+        <div className="reveal-card mt-14 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-[#1E4D37] shadow-2xl shadow-black/35">
           {/* Kolom Kiri: Misi (#145335) */}
           <div className="bg-[#145335] p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
             <div>

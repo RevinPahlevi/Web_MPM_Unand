@@ -152,6 +152,78 @@ export function uploadImage(
 }
 
 /**
+ * Reusable middleware upload beberapa field gambar lokal sekaligus (JPG, PNG, WebP).
+ * Contoh: uploadImageFields([{ name: 'gambar_utama', maxCount: 1 }, { name: 'logo_kabinet', maxCount: 1 }])
+ */
+export function uploadImageFields(
+  fields,
+  { maxSizeMB = env.upload.maxImageMB } = {}
+) {
+  const invalidTypeMessage =
+    'Format gambar tidak didukung. Hanya file JPG, PNG, atau WebP yang diperbolehkan.';
+
+  const uploader = multer({
+    storage: createDiskStorage('images'),
+    limits: {
+      fileSize: maxSizeMB * 1024 * 1024,
+    },
+    fileFilter: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (!IMAGE_MIMES.has(file.mimetype) || !IMAGE_EXTS.has(ext)) {
+        const error = new Error(invalidTypeMessage);
+        error.statusCode = 400;
+        return cb(error);
+      }
+      return cb(null, true);
+    },
+  }).fields(fields);
+
+  return (req, res, next) => {
+    uploader(req, res, async (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            status: 'error',
+            message: `Ukuran file terlalu besar. Maksimal ukuran gambar adalah ${maxSizeMB} MB.`,
+          });
+        }
+        return res.status(err.statusCode || 400).json({
+          status: 'error',
+          message: err.message || 'Gagal mengunggah gambar.',
+        });
+      }
+
+      if (!req.files || typeof req.files !== 'object') {
+        return next();
+      }
+
+      const allFiles = Object.values(req.files).flat();
+      try {
+        for (const file of allFiles) {
+          const validSignature = await validateFileMagicBytes(file.path, 'image');
+          if (!validSignature) {
+            await Promise.all(
+              allFiles.map((f) => fsPromises.unlink(f.path).catch(() => {}))
+            );
+            return res.status(400).json({
+              status: 'error',
+              message: invalidTypeMessage,
+            });
+          }
+          file.publicUrl = `/uploads/images/${file.filename}`;
+        }
+        return next();
+      } catch (verifyErr) {
+        await Promise.all(
+          allFiles.map((f) => fsPromises.unlink(f.path).catch(() => {}))
+        );
+        return next(verifyErr);
+      }
+    });
+  };
+}
+
+/**
  * Reusable middleware upload dokumen PDF lokal (untuk modul Undang-Undang Anggota 2).
  * Contoh penggunaan: router.post('/undang-undang', authMiddleware, uploadPdf('file'), handler)
  */
