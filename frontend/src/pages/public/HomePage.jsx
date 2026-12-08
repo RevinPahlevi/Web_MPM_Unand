@@ -17,37 +17,28 @@ import {
   MOCK_PROKER_UNGGULAN,
 } from '../../data/berandaMockData';
 import api from '../../services/api';
+import { getPublicKepengurusan, getPublicUnits } from '../../services/kepengurusanService';
+import { susunStruktur } from '../../utils/strukturKepengurusan';
 
-function extractTopLeadership(pengurusList) {
-  if (!Array.isArray(pengurusList) || pengurusList.length === 0) return [];
-
-  const ketum = pengurusList.find((p) =>
-    /ketua\s*umum|^ketua$/i.test(String(p.jabatan || '').trim())
-  );
-  const wakilList = pengurusList.filter((p) =>
-    /wakil\s*ketua/i.test(String(p.jabatan || '').trim())
-  );
-
-  const selected = [];
-  if (wakilList[0]) selected.push(wakilList[0]);
-  if (ketum) selected.push(ketum);
-  if (wakilList[1]) selected.push(wakilList[1]);
-
-  if (selected.length === 3) return selected;
-
-  // Jika data pimpinan inti di DB belum lengkap 3 orang, gabungkan secara rapi
-  const fallback = [...MOCK_PIMPINAN];
-  if (wakilList[0]) fallback[0] = wakilList[0];
-  if (ketum) fallback[1] = ketum;
-  if (wakilList[1]) fallback[2] = wakilList[1];
-
-  return ketum || wakilList.length > 0 ? fallback : [];
+/**
+ * Ambil 3 pimpinan teratas dari unit puncak (MPM KM UNAND) periode aktif,
+ * diurutkan sama seperti halaman Kepengurusan (Ketua, lalu Wakil, dst.).
+ */
+function extractTopLeadership(units, pengurusList) {
+  const { roots } = susunStruktur(units, pengurusList);
+  const root = roots.find((u) => u.members.length > 0);
+  if (!root) return [];
+  return root.members.slice(0, 3).map((p) => ({
+    ...p,
+    divisi_komisi: p.divisi_komisi || root.nama,
+  }));
 }
 
 export default function HomePage() {
   const { beranda } = useBeranda();
 
-  const [pimpinan, setPimpinan] = useState(MOCK_PIMPINAN);
+  // null = data kepengurusan belum ada / gagal dimuat
+  const [pimpinan, setPimpinan] = useState(null);
   const [berita, setBerita] = useState([]);
   const [loadingBerita, setLoadingBerita] = useState(true);
 
@@ -56,21 +47,16 @@ export default function HomePage() {
 
     async function loadHomeSections() {
       const [kepengurusanRes, beritaRes] = await Promise.allSettled([
-        api.get('/public/kepengurusan'),
+        Promise.all([getPublicUnits(), getPublicKepengurusan()]),
         api.get('/public/berita', { params: { limit: 3 } }),
       ]);
 
       if (!active) return;
 
       if (kepengurusanRes.status === 'fulfilled') {
-        const rawList =
-          kepengurusanRes.value?.data?.data?.items ||
-          kepengurusanRes.value?.data?.data ||
-          [];
-        const top3 = extractTopLeadership(rawList);
-        if (top3.length > 0) {
-          setPimpinan(top3);
-        }
+        const [units, pengurusList] = kepengurusanRes.value;
+        const top3 = extractTopLeadership(units, pengurusList);
+        if (top3.length > 0) setPimpinan(top3);
       }
 
       if (beritaRes.status === 'fulfilled') {
@@ -117,7 +103,9 @@ export default function HomePage() {
     };
   }, [beranda]);
 
+  // Prioritas: data Kepengurusan periode aktif → isian manual Kelola Beranda → data contoh
   const activePimpinan = useMemo(() => {
+    if (pimpinan) return pimpinan;
     if (
       Array.isArray(beranda?.pimpinan_beranda) &&
       beranda.pimpinan_beranda.length > 0 &&
@@ -125,7 +113,7 @@ export default function HomePage() {
     ) {
       return beranda.pimpinan_beranda;
     }
-    return pimpinan;
+    return MOCK_PIMPINAN;
   }, [beranda, pimpinan]);
 
   // Animasi muncul dari bawah ke atas (scroll-reveal) untuk seluruh elemen & card di Beranda

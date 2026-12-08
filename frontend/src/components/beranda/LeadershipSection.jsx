@@ -3,12 +3,13 @@ import { ArrowRight, Crown, Shield, Sparkles, User } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/berandaParser';
 import SectionHeading from './SectionHeading';
 
+// "Ketua", "Ketua Umum", "Ketua MPM KM UNAND", "Kepala ..." — bukan "Wakil Ketua"
+const isKetua = (jabatan) => /^(ketua|kepala)\b/i.test(String(jabatan || '').trim());
+
 function arrangePodium(pimpinanList) {
   if (!Array.isArray(pimpinanList) || pimpinanList.length === 0) return [];
 
-  const ketumIdx = pimpinanList.findIndex((item) =>
-    /ketua\s*umum|^ketua$/i.test(String(item.jabatan || '').trim())
-  );
+  const ketumIdx = pimpinanList.findIndex((item) => isKetua(item.jabatan));
 
   if (pimpinanList.length === 3 && ketumIdx !== -1 && ketumIdx !== 1) {
     const ketum = pimpinanList[ketumIdx];
@@ -42,9 +43,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
         {/* Podium 3 Kolom Sejajar Sama Tinggi (Ketua Umum di tengah desktop, paling atas di mobile) */}
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch max-w-5xl mx-auto">
           {ordered.map((person, index) => {
-            const isKetuaUmum =
-              index === 1 ||
-              /ketua\s*umum|^ketua$/i.test(String(person.jabatan || '').trim());
+            const isKetuaUmum = isKetua(person.jabatan);
             const photoUrl = resolveMediaUrl(person.foto_url);
 
             return (
@@ -91,7 +90,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
                     {isKetuaUmum ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5A623] text-[#061A11] text-xs font-extrabold shadow-md">
                         <Crown className="w-3.5 h-3.5" />
-                        <span>Ketua Umum</span>
+                        <span>{person.jabatan}</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 backdrop-blur-md border border-emerald-400/40 text-emerald-200 text-xs font-bold">

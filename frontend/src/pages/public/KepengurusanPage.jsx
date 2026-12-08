@@ -32,15 +32,11 @@ export default function KepengurusanPage() {
 
   return (
     <div className="bg-[#071A12] text-white min-h-[75vh]">
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#0E3A26] via-[#0B2419] to-[#071A12] border-b border-[#1E4D37]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-dot-grid-dark opacity-50 pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl pointer-events-none"
-        />
+      <section className="relative z-20 bg-gradient-to-b from-[#0E3A26] via-[#0B2419] to-[#071A12] border-b border-[#1E4D37]">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute inset-0 bg-dot-grid-dark opacity-50" />
+          <div className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl" />
+        </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />

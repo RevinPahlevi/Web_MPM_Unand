@@ -118,8 +118,10 @@ export default function KepengurusanDetailPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
         <article className="bg-[#0E2B1E]/85 backdrop-blur-md rounded-3xl border border-[#1E4D37] shadow-2xl shadow-black/35 p-5 sm:p-8 lg:p-10">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6 lg:gap-10">
-            <div className="aspect-[16/9] rounded-2xl overflow-hidden bg-[#071A12] border border-[#1E4D37] shadow-xl shadow-black/35">
-              <UnitCover unit={unit} />
+            <div className="flex items-center justify-center">
+              <div className="w-full max-w-[22rem] aspect-square rounded-full overflow-hidden bg-[#071A12] ring-4 ring-[#F5A623]/30 ring-offset-4 ring-offset-[#0E2B1E] shadow-2xl shadow-black/40">
+                <UnitCover unit={unit} contain />
+              </div>
             </div>
             <div>
               <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#34D399]">
