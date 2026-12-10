@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Crown, Shield, Sparkles, User } from 'lucide-react';
+import { ArrowRight, Sparkles, User } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/berandaParser';
 import SectionHeading from './SectionHeading';
 
@@ -84,21 +84,6 @@ export default function LeadershipSection({ pimpinan = [] }) {
                     aria-hidden="true"
                     className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#0E2B1E] via-[#0E2B1E]/55 to-transparent"
                   />
-
-                  {/* Badge Jabatan */}
-                  <div className="absolute top-4 left-4">
-                    {isKetuaUmum ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5A623] text-[#061A11] text-xs font-extrabold shadow-md">
-                        <Crown className="w-3.5 h-3.5" />
-                        <span>{person.jabatan}</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 backdrop-blur-md border border-emerald-400/40 text-emerald-200 text-xs font-bold">
-                        <Shield className="w-3.5 h-3.5 text-[#34D399]" />
-                        <span>{person.jabatan}</span>
-                      </span>
-                    )}
-                  </div>
                 </div>
 
                 {/* Informasi Pengurus */}

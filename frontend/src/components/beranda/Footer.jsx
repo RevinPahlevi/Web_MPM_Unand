@@ -6,7 +6,7 @@ import {
   Phone,
   Scale,
 } from 'lucide-react';
-import { InstagramIcon, YoutubeIcon } from './SocialIcons';
+import { InstagramIcon, TikTokIcon, YoutubeIcon } from './SocialIcons';
 import { parseKontak } from '../../utils/berandaParser';
 import InstitutionalLogo from '../common/InstitutionalLogo';
 import { PUBLIC_NAV_ITEMS } from './Navbar';
@@ -21,6 +21,7 @@ export default function Footer({ beranda }) {
   const jamLayanan = kontak.jamLayanan || 'Senin - Jumat, 09.00 - 17.00 WIB';
   const igUrl = beranda?.instagram_url || 'https://www.instagram.com/mpmkmunand';
   const youtubeUrl = beranda?.youtube_url || 'https://www.youtube.com';
+  const tiktokUrl = beranda?.tiktok_url || 'https://www.tiktok.com';
 
   return (
     <footer className="w-full bg-gradient-to-b from-[#092A1B] to-[#061810] border-t border-[#1E4D37] text-[#D1FAE5]">
@@ -71,6 +72,15 @@ export default function Footer({ beranda }) {
                 className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
               >
                 <YoutubeIcon className="w-4 h-4" />
+              </a>
+              <a
+                href={tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok MPM KM UNAND"
+                className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
+              >
+                <TikTokIcon className="w-4 h-4" />
               </a>
             </div>
           </div>

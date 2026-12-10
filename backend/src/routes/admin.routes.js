@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getAdminBeranda,
+  previewInstagramPost,
   updateAdminBeranda,
 } from '../controllers/beranda.controller.js';
 import {
@@ -66,17 +67,12 @@ router.use(csrfProtection);
 // FR-ADM-02 — Kelola Beranda (Anggota 1)
 const BERANDA_IMAGE_FIELDS = [
   { name: 'gambar_utama', maxCount: 1 },
+  { name: 'logo_mpm', maxCount: 1 },
   { name: 'logo_kabinet', maxCount: 1 },
-  { name: 'pimpinan_foto_0', maxCount: 1 },
-  { name: 'pimpinan_foto_1', maxCount: 1 },
-  { name: 'pimpinan_foto_2', maxCount: 1 },
-  { name: 'ig_foto_0', maxCount: 1 },
-  { name: 'ig_foto_1', maxCount: 1 },
-  { name: 'ig_foto_2', maxCount: 1 },
-  { name: 'ig_foto_3', maxCount: 1 },
 ];
 
 router.get('/beranda', getAdminBeranda);
+router.post('/beranda/instagram-preview', sanitizeRequest, previewInstagramPost);
 router.put(
   '/beranda',
   uploadImageFields(BERANDA_IMAGE_FIELDS),

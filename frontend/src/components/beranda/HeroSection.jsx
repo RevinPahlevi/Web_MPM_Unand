@@ -1,5 +1,5 @@
 import { Mail, Sparkles } from 'lucide-react';
-import { InstagramIcon, YoutubeIcon } from './SocialIcons';
+import { InstagramIcon, TikTokIcon, YoutubeIcon } from './SocialIcons';
 import bgUnand from '../../pages/public/bgunand.jpg';
 import { parseKontak, resolveMediaUrl } from '../../utils/berandaParser';
 
@@ -72,6 +72,7 @@ export default function HeroSection({ beranda }) {
   const kontak = parseKontak(beranda?.kontak);
   const marqueeText = String(beranda?.teks_marquee || 'PARLEMEN ARUNIKA MANDALA').trim();
   const youtubeUrl = beranda?.youtube_url || 'https://www.youtube.com';
+  const tiktokUrl = beranda?.tiktok_url || 'https://www.tiktok.com';
   const { line1, accentWord, line3 } = splitEditorialHeadline(beranda?.judul);
 
   return (
@@ -126,6 +127,15 @@ export default function HeroSection({ beranda }) {
           className="w-9 h-9 rounded-full bg-[#0E2B1E]/80 border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-all hover:-translate-y-0.5"
         >
           <YoutubeIcon className="w-4 h-4" />
+        </a>
+        <a
+          href={tiktokUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="TikTok Resmi MPM KM UNAND"
+          className="w-9 h-9 rounded-full bg-[#0E2B1E]/80 border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-all hover:-translate-y-0.5"
+        >
+          <TikTokIcon className="w-4 h-4" />
         </a>
         <span className="w-px h-12 bg-gradient-to-t from-transparent to-emerald-400/50" />
       </div>

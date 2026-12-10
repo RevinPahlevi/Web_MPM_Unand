@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Download,
   Image as ImageIcon,
   Layers,
+  Link2,
+  Loader2,
   MessageSquare,
   Plus,
   Sparkles,
   Trash2,
   Upload,
-  Users,
-  X,
 } from 'lucide-react';
 import { InstagramIcon } from '../../components/beranda/SocialIcons';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { useBeranda } from '../../context/BerandaContext';
 import {
   MOCK_INSTAGRAM_HIGHLIGHTS,
-  MOCK_PIMPINAN,
   MOCK_PROKER_UNGGULAN,
 } from '../../data/berandaMockData';
 import { getErrorMessage } from '../../services/api';
 import {
   getAdminBeranda,
+  previewInstagramPost,
   updateAdminBeranda,
 } from '../../services/berandaService';
 import {
@@ -57,20 +58,18 @@ const DEFAULT_PILAR_UTAMA = [
   },
 ];
 
-const DEFAULT_PIMPINAN_SLOTS = MOCK_PIMPINAN.map((item, idx) => ({
-  id: item.id || `pimpinan-${idx + 1}`,
-  nama_lengkap: item.nama_lengkap,
-  jabatan: item.jabatan,
-  divisi_komisi: item.divisi_komisi,
-  foto_url: item.foto_url || '',
-}));
-
 const DEFAULT_IG_HIGHLIGHTS = MOCK_INSTAGRAM_HIGHLIGHTS.map((item, idx) => ({
   id: item.id || `ig-${idx + 1}`,
+  post_url: '',
   tag: item.tag,
   caption: item.caption,
   foto_url: '',
 }));
+
+const DEFAULT_DESKRIPSI_KABINET = [
+  'Parlemen Arunika Mandala hadir sebagai simbol cahaya fajar yang membawa semangat pembaruan, transparansi, dan kolaborasi aktif dalam mengawal aspirasi Keluarga Mahasiswa Universitas Andalas.',
+  'Berlandaskan integritas dan musyawarah mufakat, Parlemen Arunika Mandala berkomitmen memperkuat fungsi legislasi, pengawasan konstruktif, serta menjembatani suara mahasiswa dari seluruh fakultas menuju tata kelola kampus yang inklusif dan progresif.',
+].join('\n\n');
 
 const EMPTY_FORM = {
   judul: '',
@@ -81,6 +80,7 @@ const EMPTY_FORM = {
   periode_aktif: 'Periode 2025/2026',
   teks_marquee: 'PARLEMEN ARUNIKA MANDALA',
   nama_kabinet: 'Arunika Mandala',
+  deskripsi_kabinet: DEFAULT_DESKRIPSI_KABINET,
   instagram_handle: '@mpmkmunand',
   instagram_url: 'https://www.instagram.com/mpmkmunand',
   instagram_deskripsi: '',
@@ -88,6 +88,7 @@ const EMPTY_FORM = {
   aspirasi_deskripsi:
     'Sampaikan keluhan, saran kebijakan, maupun evaluasi kegiatan kemahasiswaan secara langsung kepada MPM KM Universitas Andalas untuk kami tindak lanjuti secara objektif.',
   youtube_url: 'https://www.youtube.com',
+  tiktok_url: 'https://www.tiktok.com',
 };
 
 function validateImageFile(file) {
@@ -139,25 +140,25 @@ function SectionHeader({ icon, iconNode, badge, title, subtitle }) {
 export default function KelolaBerandaPage() {
   const { refreshBeranda } = useBeranda();
   const heroFileInputRef = useRef(null);
-  const logoFileInputRef = useRef(null);
+  const logoMpmFileInputRef = useRef(null);
+  const logoKabinetFileInputRef = useRef(null);
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [pilarList, setPilarList] = useState(DEFAULT_PILAR_UTAMA);
-  const [pimpinanList, setPimpinanList] = useState(DEFAULT_PIMPINAN_SLOTS);
   const [prokerList, setProkerList] = useState(MOCK_PROKER_UNGGULAN);
   const [igHighlights, setIgHighlights] = useState(DEFAULT_IG_HIGHLIGHTS);
 
   const [savedSnapshot, setSavedSnapshot] = useState({
     ...EMPTY_FORM,
     pilarJson: JSON.stringify(DEFAULT_PILAR_UTAMA),
-    pimpinanJson: JSON.stringify(DEFAULT_PIMPINAN_SLOTS),
     prokerJson: JSON.stringify(MOCK_PROKER_UNGGULAN),
     igJson: JSON.stringify(DEFAULT_IG_HIGHLIGHTS),
   });
 
   // Media URLs tersimpan dari server
   const [currentImageUrl, setCurrentImageUrl] = useState('');
-  const [currentLogoUrl, setCurrentLogoUrl] = useState('');
+  const [currentLogoMpmUrl, setCurrentLogoMpmUrl] = useState('');
+  const [currentLogoKabinetUrl, setCurrentLogoKabinetUrl] = useState('');
   const [updatedAt, setUpdatedAt] = useState(null);
 
   // Media file baru + pratinjau lokal
@@ -165,39 +166,34 @@ export default function KelolaBerandaPage() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [dragActive, setDragActive] = useState(false);
 
+  const [logoMpmFile, setLogoMpmFile] = useState(null);
+  const [logoMpmPreviewUrl, setLogoMpmPreviewUrl] = useState('');
+
   const [logoKabinetFile, setLogoKabinetFile] = useState(null);
-  const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
+  const [logoKabinetPreviewUrl, setLogoKabinetPreviewUrl] = useState('');
 
-  const [pimpinanFiles, setPimpinanFiles] = useState([null, null, null]);
-  const [pimpinanPreviews, setPimpinanPreviews] = useState(['', '', '']);
-
-  const [igFiles, setIgFiles] = useState([null, null, null, null]);
-  const [igPreviews, setIgPreviews] = useState(['', '', '', '']);
+  // Status ambil preview per kartu Instagram
+  const [igFetchLoading, setIgFetchLoading] = useState([false, false, false, false]);
+  const [igFetchNotice, setIgFetchNotice] = useState(['', '', '', '']);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notification, setNotification] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
 
-  const revokeAllPreviews = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
-    pimpinanPreviews.forEach((url) => url && URL.revokeObjectURL(url));
-    igPreviews.forEach((url) => url && URL.revokeObjectURL(url));
-  };
-
   const resetPendingMedia = () => {
-    revokeAllPreviews();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
+    if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
     setSelectedFile(null);
     setPreviewUrl('');
+    setLogoMpmFile(null);
+    setLogoMpmPreviewUrl('');
     setLogoKabinetFile(null);
-    setLogoPreviewUrl('');
-    setPimpinanFiles([null, null, null]);
-    setPimpinanPreviews(['', '', '']);
-    setIgFiles([null, null, null, null]);
-    setIgPreviews(['', '', '', '']);
+    setLogoKabinetPreviewUrl('');
     if (heroFileInputRef.current) heroFileInputRef.current.value = '';
-    if (logoFileInputRef.current) logoFileInputRef.current.value = '';
+    if (logoMpmFileInputRef.current) logoMpmFileInputRef.current.value = '';
+    if (logoKabinetFileInputRef.current) logoKabinetFileInputRef.current.value = '';
   };
 
   const syncFromResponse = (data) => {
@@ -210,6 +206,7 @@ export default function KelolaBerandaPage() {
       periode_aktif: data.periode_aktif || 'Periode 2025/2026',
       teks_marquee: data.teks_marquee || 'PARLEMEN ARUNIKA MANDALA',
       nama_kabinet: data.nama_kabinet || 'Arunika Mandala',
+      deskripsi_kabinet: data.deskripsi_kabinet || DEFAULT_DESKRIPSI_KABINET,
       instagram_handle: data.instagram_handle || '@mpmkmunand',
       instagram_url:
         data.instagram_url || 'https://www.instagram.com/mpmkmunand',
@@ -220,17 +217,13 @@ export default function KelolaBerandaPage() {
         data.aspirasi_deskripsi ||
         'Sampaikan keluhan, saran kebijakan, maupun evaluasi kegiatan kemahasiswaan secara langsung kepada MPM KM Universitas Andalas untuk kami tindak lanjuti secara objektif.',
       youtube_url: data.youtube_url || 'https://www.youtube.com',
+      tiktok_url: data.tiktok_url || 'https://www.tiktok.com',
     };
 
     const syncedPilar = normalizeFixedArray(
       data.pilar_utama,
       DEFAULT_PILAR_UTAMA,
       4
-    );
-    const syncedPimpinan = normalizeFixedArray(
-      data.pimpinan_beranda,
-      DEFAULT_PIMPINAN_SLOTS,
-      3
     );
     const syncedProker =
       Array.isArray(data.proker_unggulan) && data.proker_unggulan.length > 0
@@ -244,18 +237,17 @@ export default function KelolaBerandaPage() {
 
     setForm(syncedForm);
     setPilarList(syncedPilar);
-    setPimpinanList(syncedPimpinan);
     setProkerList(syncedProker);
     setIgHighlights(syncedIg);
     setSavedSnapshot({
       ...syncedForm,
       pilarJson: JSON.stringify(syncedPilar),
-      pimpinanJson: JSON.stringify(syncedPimpinan),
       prokerJson: JSON.stringify(syncedProker),
       igJson: JSON.stringify(syncedIg),
     });
     setCurrentImageUrl(data.gambar_utama || '');
-    setCurrentLogoUrl(data.logo_kabinet || '');
+    setCurrentLogoMpmUrl(data.logo_mpm || '');
+    setCurrentLogoKabinetUrl(data.logo_kabinet || '');
     setUpdatedAt(data.updated_at || null);
   };
 
@@ -289,19 +281,17 @@ export default function KelolaBerandaPage() {
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
-      pimpinanPreviews.forEach((url) => url && URL.revokeObjectURL(url));
-      igPreviews.forEach((url) => url && URL.revokeObjectURL(url));
+      if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
+      if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
     };
-  }, [previewUrl, logoPreviewUrl, pimpinanPreviews, igPreviews]);
+  }, [previewUrl, logoMpmPreviewUrl, logoKabinetPreviewUrl]);
 
   const hasPendingFiles = useMemo(
     () =>
       Boolean(selectedFile) ||
-      Boolean(logoKabinetFile) ||
-      pimpinanFiles.some(Boolean) ||
-      igFiles.some(Boolean),
-    [selectedFile, logoKabinetFile, pimpinanFiles, igFiles]
+      Boolean(logoMpmFile) ||
+      Boolean(logoKabinetFile),
+    [selectedFile, logoMpmFile, logoKabinetFile]
   );
 
   const isDirty = useMemo(() => {
@@ -309,23 +299,18 @@ export default function KelolaBerandaPage() {
       hasPendingFiles ||
       Object.keys(EMPTY_FORM).some((key) => form[key] !== savedSnapshot[key]) ||
       JSON.stringify(pilarList) !== savedSnapshot.pilarJson ||
-      JSON.stringify(pimpinanList) !== savedSnapshot.pimpinanJson ||
       JSON.stringify(prokerList) !== savedSnapshot.prokerJson ||
       JSON.stringify(igHighlights) !== savedSnapshot.igJson
     );
-  }, [
-    form,
-    hasPendingFiles,
-    igHighlights,
-    pilarList,
-    pimpinanList,
-    prokerList,
-    savedSnapshot,
-  ]);
+  }, [form, hasPendingFiles, igHighlights, pilarList, prokerList, savedSnapshot]);
 
   const detectedParagraphs = useMemo(
     () => parseParagraphs(form.deskripsi_mpm),
     [form.deskripsi_mpm]
+  );
+  const detectedKabinetParagraphs = useMemo(
+    () => parseParagraphs(form.deskripsi_kabinet),
+    [form.deskripsi_kabinet]
   );
   const detectedMisi = useMemo(() => parseMisiItems(form.misi), [form.misi]);
   const detectedKontak = useMemo(() => parseKontak(form.kontak), [form.kontak]);
@@ -345,54 +330,6 @@ export default function KelolaBerandaPage() {
         idx === index ? { ...item, [field]: value } : item
       )
     );
-  };
-
-  // --- 3 Pimpinan Beranda ---
-  const handlePimpinanChange = (index, field, value) => {
-    setPimpinanList((prev) =>
-      prev.map((item, idx) =>
-        idx === index ? { ...item, [field]: value } : item
-      )
-    );
-  };
-
-  const handlePimpinanFileChange = (index, file) => {
-    const errKey = `pimpinan_foto_${index}`;
-    setFieldErrors((prev) => ({ ...prev, [errKey]: '' }));
-    if (!file) return;
-
-    const errMsg = validateImageFile(file);
-    if (errMsg) {
-      setFieldErrors((prev) => ({ ...prev, [errKey]: errMsg }));
-      return;
-    }
-
-    setPimpinanPreviews((prev) => {
-      const next = [...prev];
-      if (next[index]) URL.revokeObjectURL(next[index]);
-      next[index] = URL.createObjectURL(file);
-      return next;
-    });
-    setPimpinanFiles((prev) => {
-      const next = [...prev];
-      next[index] = file;
-      return next;
-    });
-  };
-
-  const handleCancelPimpinanFile = (index) => {
-    setPimpinanPreviews((prev) => {
-      const next = [...prev];
-      if (next[index]) URL.revokeObjectURL(next[index]);
-      next[index] = '';
-      return next;
-    });
-    setPimpinanFiles((prev) => {
-      const next = [...prev];
-      next[index] = null;
-      return next;
-    });
-    setFieldErrors((prev) => ({ ...prev, [`pimpinan_foto_${index}`]: '' }));
   };
 
   // --- Program Kerja Unggulan (Tanpa Batas) ---
@@ -430,52 +367,82 @@ export default function KelolaBerandaPage() {
     );
   };
 
-  // --- Highlight Instagram (4 kartu) ---
+  // --- Highlight Instagram (Diambil dari Link Postingan) ---
   const handleIgHighlightChange = (index, field, value) => {
     setIgHighlights((prev) =>
       prev.map((item, idx) =>
         idx === index ? { ...item, [field]: value } : item
       )
     );
+    if (field === 'post_url') {
+      setIgFetchNotice((prev) => {
+        const next = [...prev];
+        next[index] = '';
+        return next;
+      });
+    }
   };
 
-  const handleIgFileChange = (index, file) => {
-    const errKey = `ig_foto_${index}`;
-    setFieldErrors((prev) => ({ ...prev, [errKey]: '' }));
-    if (!file) return;
-
-    const errMsg = validateImageFile(file);
-    if (errMsg) {
-      setFieldErrors((prev) => ({ ...prev, [errKey]: errMsg }));
+  const handleFetchInstagramPreview = async (index) => {
+    const postUrl = String(igHighlights[index]?.post_url || '').trim();
+    if (!postUrl) {
+      setIgFetchNotice((prev) => {
+        const next = [...prev];
+        next[index] = 'Masukkan link postingan Instagram terlebih dahulu.';
+        return next;
+      });
       return;
     }
 
-    setIgPreviews((prev) => {
+    setIgFetchLoading((prev) => {
       const next = [...prev];
-      if (next[index]) URL.revokeObjectURL(next[index]);
-      next[index] = URL.createObjectURL(file);
+      next[index] = true;
       return next;
     });
-    setIgFiles((prev) => {
+    setIgFetchNotice((prev) => {
       const next = [...prev];
-      next[index] = file;
-      return next;
-    });
-  };
-
-  const handleCancelIgFile = (index) => {
-    setIgPreviews((prev) => {
-      const next = [...prev];
-      if (next[index]) URL.revokeObjectURL(next[index]);
       next[index] = '';
       return next;
     });
-    setIgFiles((prev) => {
-      const next = [...prev];
-      next[index] = null;
-      return next;
-    });
-    setFieldErrors((prev) => ({ ...prev, [`ig_foto_${index}`]: '' }));
+
+    try {
+      const res = await previewInstagramPost(postUrl);
+      const data = res?.data;
+      if (data) {
+        setIgHighlights((prev) =>
+          prev.map((item, idx) =>
+            idx === index
+              ? {
+                  ...item,
+                  post_url: data.post_url || item.post_url,
+                  foto_url: data.foto_url || item.foto_url,
+                  caption: data.caption || item.caption,
+                }
+              : item
+          )
+        );
+      }
+      setIgFetchNotice((prev) => {
+        const next = [...prev];
+        next[index] = res?.message || 'Data postingan berhasil diambil.';
+        return next;
+      });
+    } catch (err) {
+      setIgFetchNotice((prev) => {
+        const next = [...prev];
+        next[index] = getErrorMessage(
+          err,
+          'Gagal mengambil data dari link Instagram.'
+        );
+        return next;
+      });
+    } finally {
+      setIgFetchLoading((prev) => {
+        const next = [...prev];
+        next[index] = false;
+        return next;
+      });
+    }
   };
 
   // --- Hero Image ---
@@ -511,8 +478,34 @@ export default function KelolaBerandaPage() {
     if (heroFileInputRef.current) heroFileInputRef.current.value = '';
   };
 
-  // --- Logo Kabinet ---
-  const handleLogoFileChange = (e) => {
+  // --- Logo MPM KM UNAND (Slide 1) ---
+  const handleLogoMpmFileChange = (e) => {
+    const file = e.target.files?.[0];
+    setFieldErrors((prev) => ({ ...prev, logo_mpm: '' }));
+    if (!file) return;
+
+    const errMsg = validateImageFile(file);
+    if (errMsg) {
+      setFieldErrors((prev) => ({ ...prev, logo_mpm: errMsg }));
+      if (logoMpmFileInputRef.current) logoMpmFileInputRef.current.value = '';
+      return;
+    }
+
+    if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
+    setLogoMpmFile(file);
+    setLogoMpmPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleCancelLogoMpmFile = () => {
+    if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
+    setLogoMpmFile(null);
+    setLogoMpmPreviewUrl('');
+    setFieldErrors((prev) => ({ ...prev, logo_mpm: '' }));
+    if (logoMpmFileInputRef.current) logoMpmFileInputRef.current.value = '';
+  };
+
+  // --- Logo Parlemen / Kabinet (Slide 2) ---
+  const handleLogoKabinetFileChange = (e) => {
     const file = e.target.files?.[0];
     setFieldErrors((prev) => ({ ...prev, logo_kabinet: '' }));
     if (!file) return;
@@ -520,21 +513,21 @@ export default function KelolaBerandaPage() {
     const errMsg = validateImageFile(file);
     if (errMsg) {
       setFieldErrors((prev) => ({ ...prev, logo_kabinet: errMsg }));
-      if (logoFileInputRef.current) logoFileInputRef.current.value = '';
+      if (logoKabinetFileInputRef.current) logoKabinetFileInputRef.current.value = '';
       return;
     }
 
-    if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+    if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
     setLogoKabinetFile(file);
-    setLogoPreviewUrl(URL.createObjectURL(file));
+    setLogoKabinetPreviewUrl(URL.createObjectURL(file));
   };
 
-  const handleCancelLogoFile = () => {
-    if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+  const handleCancelLogoKabinetFile = () => {
+    if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
     setLogoKabinetFile(null);
-    setLogoPreviewUrl('');
+    setLogoKabinetPreviewUrl('');
     setFieldErrors((prev) => ({ ...prev, logo_kabinet: '' }));
-    if (logoFileInputRef.current) logoFileInputRef.current.value = '';
+    if (logoKabinetFileInputRef.current) logoKabinetFileInputRef.current.value = '';
   };
 
   const validateForm = () => {
@@ -570,6 +563,13 @@ export default function KelolaBerandaPage() {
       errors.youtube_url =
         'URL YouTube harus diawali dengan https:// atau http://.';
     }
+    if (
+      form.tiktok_url.trim() &&
+      !/^https?:\/\/.+/i.test(form.tiktok_url.trim())
+    ) {
+      errors.tiktok_url =
+        'URL TikTok harus diawali dengan https:// atau http://.';
+    }
     return errors;
   };
 
@@ -601,13 +601,11 @@ export default function KelolaBerandaPage() {
       const response = await updateAdminBeranda({
         ...form,
         pilar_utama: pilarList,
-        pimpinan_beranda: pimpinanList,
         proker_unggulan: cleanedProker,
         instagram_highlights: igHighlights,
         gambarFile: selectedFile,
+        logoMpmFile,
         logoKabinetFile,
-        pimpinanFiles,
-        igFiles,
       });
 
       const updated = response?.data;
@@ -707,10 +705,10 @@ export default function KelolaBerandaPage() {
               Pengelolaan Seluruh Konten &amp; Foto Beranda
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
-              Kelola seluruh teks dan gambar yang tampil di halaman Beranda:
-              Hero, teks berjalan, logo &amp; profil kabinet, 4 pilar, Visi-Misi,
-              3 Pimpinan, Program Kerja Unggulan tanpa batas, sorotan Instagram,
-              banner aspirasi, serta kontak resmi.
+              Kelola Hero, teks berjalan, slide Mengenal MPM &amp; Parlemen,
+              4 pilar, Visi-Misi, Program Kerja Unggulan tanpa batas, postingan
+              Instagram via link, banner aspirasi, serta kontak &amp; media
+              sosial (Instagram, YouTube, TikTok).
             </p>
           </div>
 
@@ -763,13 +761,13 @@ export default function KelolaBerandaPage() {
       >
         {/* KOLOM KIRI: KARTU MODULAR KONTEN BERANDA */}
         <div className="lg:col-span-8 space-y-6">
-          {/* BAGIAN 01: HERO, MARQUEE, KABINET & PROFIL */}
+          {/* BAGIAN 01: HERO, MARQUEE, PROFIL MPM & PROFIL PARLEMEN (SLIDE 1 & 2) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
             <SectionHeader
               icon="article"
               badge="Bagian 01"
-              title="Hero Editorial, Marquee & Profil Kabinet"
-              subtitle="Mengatur judul utama Hero, teks berjalan di bagian bawah Hero, identitas kabinet, dan deskripsi Tentang Kami."
+              title="Hero Editorial, Mengenal MPM & Mengenal Parlemen"
+              subtitle="Mengatur Hero, teks berjalan, serta 2 slide Tentang Kami: Slide 1 (Mengenal MPM KM UNAND) dan Slide 2 (Mengenal Parlemen)."
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -847,7 +845,7 @@ export default function KelolaBerandaPage() {
                   htmlFor="nama_kabinet"
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
                 >
-                  Nama Kabinet (Label Bawah Logo)
+                  Nama Parlemen (Judul Slide 2)
                 </label>
                 <input
                   id="nama_kabinet"
@@ -868,7 +866,7 @@ export default function KelolaBerandaPage() {
                   htmlFor="deskripsi_mpm"
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700"
                 >
-                  Deskripsi / Profil MPM KM UNAND{' '}
+                  Slide 1 — Deskripsi Mengenal MPM KM UNAND{' '}
                   <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
@@ -878,7 +876,7 @@ export default function KelolaBerandaPage() {
               <textarea
                 id="deskripsi_mpm"
                 name="deskripsi_mpm"
-                rows={5}
+                rows={4}
                 value={form.deskripsi_mpm}
                 onChange={handleFieldChange}
                 placeholder="Tuliskan penjelasan lengkap tentang MPM KM Universitas Andalas..."
@@ -889,6 +887,33 @@ export default function KelolaBerandaPage() {
                   {fieldErrors.deskripsi_mpm}
                 </p>
               )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label
+                  htmlFor="deskripsi_kabinet"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+                >
+                  Slide 2 — Deskripsi Mengenal {form.nama_kabinet || 'Parlemen'}
+                </label>
+                <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md">
+                  {detectedKabinetParagraphs.length} Paragraf
+                </span>
+              </div>
+              <textarea
+                id="deskripsi_kabinet"
+                name="deskripsi_kabinet"
+                rows={4}
+                value={form.deskripsi_kabinet}
+                onChange={handleFieldChange}
+                placeholder="Tuliskan makna, filosofi, dan semangat Parlemen Arunika Mandala..."
+                className={inputBaseClass(false)}
+              />
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                Pisahkan paragraf dengan baris kosong. Logo untuk Slide 1 dan
+                Slide 2 dapat diatur di kolom sebelah kanan.
+              </p>
             </div>
           </section>
 
@@ -1009,151 +1034,7 @@ export default function KelolaBerandaPage() {
             </div>
           </section>
 
-          {/* BAGIAN 04: 3 PIMPINAN MPM KM UNAND DI BERANDA */}
-          <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
-            <SectionHeader
-              iconNode={<Users className="w-5 h-5" />}
-              badge="Bagian 04"
-              title="Pimpinan MPM KM UNAND (3 Kartu Beranda)"
-              subtitle="Edit foto, nama lengkap, jabatan, dan bidang 3 pimpinan utama yang ditampilkan di Beranda."
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {pimpinanList.map((leader, idx) => {
-                const slotLabel =
-                  idx === 1
-                    ? 'Posisi Tengah (Ketua Umum)'
-                    : idx === 0
-                    ? 'Posisi Kiri (Wakil Ketua I)'
-                    : 'Posisi Kanan (Wakil Ketua II)';
-                const displayedPhoto =
-                  pimpinanPreviews[idx] ||
-                  (leader.foto_url ? resolveMediaUrl(leader.foto_url) : '');
-
-                return (
-                  <div
-                    key={leader.id || idx}
-                    className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3 flex flex-col"
-                  >
-                    <span
-                      className={`inline-flex self-start px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        idx === 1
-                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                          : 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
-                      }`}
-                    >
-                      {slotLabel}
-                    </span>
-
-                    {/* Pratinjau Foto Pimpinan */}
-                    <div className="relative aspect-[3/4] w-full rounded-xl overflow-hidden bg-slate-200/70 border border-slate-200 flex items-center justify-center">
-                      {displayedPhoto ? (
-                        <img
-                          src={displayedPhoto}
-                          alt={leader.nama_lengkap || slotLabel}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <div className="text-center p-3 text-slate-400">
-                          <ImageIcon className="w-7 h-7 mx-auto mb-1 opacity-70" />
-                          <span className="text-[11px] font-medium block">
-                            Belum ada foto
-                          </span>
-                        </div>
-                      )}
-                      {pimpinanFiles[idx] && (
-                        <button
-                          type="button"
-                          onClick={() => handleCancelPimpinanFile(idx)}
-                          title="Batalkan foto baru"
-                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 w-full px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-800 text-xs font-bold transition-colors">
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>
-                        {pimpinanFiles[idx] ? 'Ganti Foto Baru' : 'Unggah Foto'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) => {
-                          handlePimpinanFileChange(idx, e.target.files?.[0]);
-                          e.target.value = '';
-                        }}
-                        className="sr-only"
-                      />
-                    </label>
-
-                    {fieldErrors[`pimpinan_foto_${idx}`] && (
-                      <p className="text-[11px] font-semibold text-rose-600">
-                        {fieldErrors[`pimpinan_foto_${idx}`]}
-                      </p>
-                    )}
-
-                    <div className="space-y-2.5 pt-1">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                          Nama Lengkap
-                        </label>
-                        <input
-                          type="text"
-                          value={leader.nama_lengkap || ''}
-                          onChange={(e) =>
-                            handlePimpinanChange(
-                              idx,
-                              'nama_lengkap',
-                              e.target.value
-                            )
-                          }
-                          placeholder="Nama Pimpinan"
-                          className={compactInputClass}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                          Jabatan
-                        </label>
-                        <input
-                          type="text"
-                          value={leader.jabatan || ''}
-                          onChange={(e) =>
-                            handlePimpinanChange(idx, 'jabatan', e.target.value)
-                          }
-                          placeholder="Ketua Umum / Wakil Ketua"
-                          className={compactInputClass}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                          Bidang / Keterangan
-                        </label>
-                        <input
-                          type="text"
-                          value={leader.divisi_komisi || ''}
-                          onChange={(e) =>
-                            handlePimpinanChange(
-                              idx,
-                              'divisi_komisi',
-                              e.target.value
-                            )
-                          }
-                          placeholder="Bidang Legislasi..."
-                          className={compactInputClass}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* BAGIAN 05: PROGRAM KERJA UNGGULAN (TANPA BATAS MAKSIMAL) */}
+          {/* BAGIAN 04: PROGRAM KERJA UNGGULAN (TANPA BATAS MAKSIMAL) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
               <div className="flex items-start gap-3.5">
@@ -1162,7 +1043,7 @@ export default function KelolaBerandaPage() {
                 </div>
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
-                    Bagian 05
+                    Bagian 04
                   </span>
                   <h3 className="font-display text-base font-bold text-slate-900">
                     Program Kerja Unggulan ({prokerList.length} Program)
@@ -1273,13 +1154,13 @@ export default function KelolaBerandaPage() {
             </div>
           </section>
 
-          {/* BAGIAN 06: HIGHLIGHT INSTAGRAM RESMI + 4 KARTU SOROTAN */}
+          {/* BAGIAN 05: HIGHLIGHT INSTAGRAM RESMI + 4 POSTINGAN VIA LINK */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
             <SectionHeader
               iconNode={<InstagramIcon className="w-5 h-5" />}
-              badge="Bagian 06"
-              title="Highlight Instagram Resmi & 4 Kartu Sorotan"
-              subtitle="Mengatur akun Instagram, teks ajakan, serta 4 kartu sorotan beserta foto latar masing-masing."
+              badge="Bagian 05"
+              title="Highlight Instagram Resmi (Ambil dari Link Postingan)"
+              subtitle="Masukkan link postingan Instagram untuk setiap kartu sorotan — foto & caption diambil otomatis dari link tersebut tanpa perlu unggah foto ulang."
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1345,13 +1226,16 @@ export default function KelolaBerandaPage() {
 
             <div className="pt-2">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">
-                4 Kartu Sorotan Grid Instagram (2×2)
+                4 Kartu Postingan Sorotan (Grid 2×2)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {igHighlights.map((card, idx) => {
-                  const displayedPhoto =
-                    igPreviews[idx] ||
-                    (card.foto_url ? resolveMediaUrl(card.foto_url) : '');
+                  const displayedPhoto = card.foto_url
+                    ? resolveMediaUrl(card.foto_url)
+                    : '';
+                  const isFetching = igFetchLoading[idx];
+                  const notice = igFetchNotice[idx];
+
                   return (
                     <div
                       key={card.id || idx}
@@ -1359,16 +1243,12 @@ export default function KelolaBerandaPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-emerald-800">
-                          Sorotan #{idx + 1}
+                          Postingan #{idx + 1}
                         </span>
-                        {igFiles[idx] && (
-                          <button
-                            type="button"
-                            onClick={() => handleCancelIgFile(idx)}
-                            className="text-[11px] font-bold text-rose-600 hover:underline"
-                          >
-                            Batalkan Foto Baru
-                          </button>
+                        {card.foto_url && (
+                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            Foto Terambil
+                          </span>
                         )}
                       </div>
 
@@ -1376,40 +1256,60 @@ export default function KelolaBerandaPage() {
                         {displayedPhoto ? (
                           <img
                             src={displayedPhoto}
-                            alt={card.tag || `Sorotan ${idx + 1}`}
+                            alt={card.tag || `Postingan ${idx + 1}`}
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="text-center p-2 text-slate-400">
+                          <div className="text-center p-3 text-slate-400">
                             <ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-70" />
                             <span className="text-[11px] font-medium block">
-                              Latar Gradasi Default
+                              Otomatis diambil dari link postingan
                             </span>
                           </div>
                         )}
                       </div>
 
-                      <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-800 text-xs font-bold transition-colors">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>
-                          {igFiles[idx] ? 'Ganti Foto Baru' : 'Unggah Foto Sorotan'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => {
-                            handleIgFileChange(idx, e.target.files?.[0]);
-                            e.target.value = '';
-                          }}
-                          className="sr-only"
-                        />
-                      </label>
-
-                      {fieldErrors[`ig_foto_${idx}`] && (
-                        <p className="text-[11px] font-semibold text-rose-600">
-                          {fieldErrors[`ig_foto_${idx}`]}
-                        </p>
-                      )}
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                          Link Postingan Instagram
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <div className="relative flex-1 min-w-0">
+                            <Link2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="url"
+                              value={card.post_url || ''}
+                              onChange={(e) =>
+                                handleIgHighlightChange(
+                                  idx,
+                                  'post_url',
+                                  e.target.value
+                                )
+                              }
+                              placeholder="https://www.instagram.com/p/..."
+                              className="block w-full rounded-xl text-xs bg-white pl-8 pr-2.5 py-2 border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 outline-none transition-all"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isFetching}
+                            onClick={() => handleFetchInstagramPreview(idx)}
+                            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition-colors shrink-0 disabled:opacity-60"
+                          >
+                            {isFetching ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5" />
+                            )}
+                            <span>Ambil</span>
+                          </button>
+                        </div>
+                        {notice && (
+                          <p className="mt-1 text-[11px] text-slate-600 leading-snug">
+                            {notice}
+                          </p>
+                        )}
+                      </div>
 
                       <div>
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
@@ -1440,7 +1340,7 @@ export default function KelolaBerandaPage() {
                               e.target.value
                             )
                           }
-                          placeholder="Judul singkat kegiatan..."
+                          placeholder="Otomatis terisi dari link atau ketik manual..."
                           className={compactInputClass}
                         />
                       </div>
@@ -1451,11 +1351,11 @@ export default function KelolaBerandaPage() {
             </div>
           </section>
 
-          {/* BAGIAN 07: BANNER CTA ASPIRASI */}
+          {/* BAGIAN 06: BANNER CTA ASPIRASI */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
             <SectionHeader
               iconNode={<MessageSquare className="w-5 h-5" />}
-              badge="Bagian 07"
+              badge="Bagian 06"
               title="Banner Ajakan Aspirasi (CTA)"
               subtitle="Mengatur judul dan deskripsi pada banner ajakan penyampaian aspirasi di bagian bawah Beranda."
             />
@@ -1498,12 +1398,12 @@ export default function KelolaBerandaPage() {
             </div>
           </section>
 
-          {/* BAGIAN 08: KONTAK RESMI SEKRETARIAT & YOUTUBE */}
+          {/* BAGIAN 07: KONTAK RESMI SEKRETARIAT, YOUTUBE & TIKTOK */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
             <SectionHeader
               icon="contact_mail"
-              badge="Bagian 08"
-              title="Informasi Kontak Resmi & Tautan YouTube"
+              badge="Bagian 07"
+              title="Informasi Kontak Resmi, YouTube & TikTok"
               subtitle="Otomatis disinkronkan ke bagian Footer, ikon sosial Hero, dan tautan surel resmi."
             />
 
@@ -1559,32 +1459,57 @@ export default function KelolaBerandaPage() {
               )}
             </div>
 
-            <div>
-              <label
-                htmlFor="youtube_url"
-                className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
-              >
-                URL Kanal YouTube Resmi
-              </label>
-              <input
-                id="youtube_url"
-                name="youtube_url"
-                type="url"
-                value={form.youtube_url}
-                onChange={handleFieldChange}
-                placeholder="https://www.youtube.com/@mpmkmunand"
-                className={inputBaseClass(Boolean(fieldErrors.youtube_url))}
-              />
-              {fieldErrors.youtube_url && (
-                <p className="mt-1.5 text-xs font-semibold text-rose-600">
-                  {fieldErrors.youtube_url}
-                </p>
-              )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="youtube_url"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
+                >
+                  URL Kanal YouTube Resmi
+                </label>
+                <input
+                  id="youtube_url"
+                  name="youtube_url"
+                  type="url"
+                  value={form.youtube_url}
+                  onChange={handleFieldChange}
+                  placeholder="https://www.youtube.com/@mpmkmunand"
+                  className={inputBaseClass(Boolean(fieldErrors.youtube_url))}
+                />
+                {fieldErrors.youtube_url && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">
+                    {fieldErrors.youtube_url}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="tiktok_url"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2"
+                >
+                  URL Akun TikTok Resmi
+                </label>
+                <input
+                  id="tiktok_url"
+                  name="tiktok_url"
+                  type="url"
+                  value={form.tiktok_url}
+                  onChange={handleFieldChange}
+                  placeholder="https://www.tiktok.com/@mpmkmunand"
+                  className={inputBaseClass(Boolean(fieldErrors.tiktok_url))}
+                />
+                {fieldErrors.tiktok_url && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">
+                    {fieldErrors.tiktok_url}
+                  </p>
+                )}
+              </div>
             </div>
           </section>
         </div>
 
-        {/* KOLOM KANAN: MEDIA HERO, LOGO KABINET, TAUTAN MODUL & SIMPAN */}
+        {/* KOLOM KANAN: MEDIA HERO, LOGO MPM, LOGO PARLEMEN, TAUTAN MODUL & SIMPAN */}
         <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
           {/* KARTU MEDIA GAMBAR UTAMA (HERO) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
@@ -1715,15 +1640,80 @@ export default function KelolaBerandaPage() {
             )}
           </section>
 
-          {/* KARTU LOGO KABINET (TENTANG KAMI) */}
+          {/* KARTU LOGO MPM KM UNAND (SLIDE 1) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
-                  Seksi Tentang Kami
+                  Slide 1 Tentang Kami
                 </span>
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  Logo Kabinet
+                  Logo MPM KM UNAND
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  PNG transparan disarankan • Maks. 5 MB
+                </p>
+              </div>
+              {logoMpmFile && (
+                <button
+                  type="button"
+                  onClick={handleCancelLogoMpmFile}
+                  className="text-xs font-bold text-rose-600 hover:underline shrink-0"
+                >
+                  Batalkan
+                </button>
+              )}
+            </div>
+
+            <div className="aspect-square max-w-[160px] mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-[#0B2419] p-4 flex items-center justify-center">
+              {logoMpmPreviewUrl || currentLogoMpmUrl ? (
+                <img
+                  src={logoMpmPreviewUrl || resolveMediaUrl(currentLogoMpmUrl)}
+                  alt="Logo MPM KM UNAND"
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <p className="text-xs text-center text-emerald-100/75 font-medium">
+                  Menggunakan Logo MPM KM UNAND Default
+                </p>
+              )}
+            </div>
+
+            <label
+              htmlFor="logo_mpm"
+              className="cursor-pointer inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-2xl border border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-800 text-xs font-bold transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              <span>
+                {logoMpmFile ? 'Ganti Logo MPM' : 'Unggah Logo MPM KM UNAND'}
+              </span>
+              <input
+                ref={logoMpmFileInputRef}
+                id="logo_mpm"
+                name="logo_mpm"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleLogoMpmFileChange}
+                className="sr-only"
+              />
+            </label>
+
+            {fieldErrors.logo_mpm && (
+              <p className="text-xs font-semibold text-rose-600">
+                {fieldErrors.logo_mpm}
+              </p>
+            )}
+          </section>
+
+          {/* KARTU LOGO PARLEMEN / KABINET (SLIDE 2) */}
+          <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-amber-700">
+                  Slide 2 Tentang Kami
+                </span>
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  Logo Parlemen ({form.nama_kabinet || 'Arunika Mandala'})
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
                   PNG transparan disarankan • Maks. 5 MB
@@ -1732,7 +1722,7 @@ export default function KelolaBerandaPage() {
               {logoKabinetFile && (
                 <button
                   type="button"
-                  onClick={handleCancelLogoFile}
+                  onClick={handleCancelLogoKabinetFile}
                   className="text-xs font-bold text-rose-600 hover:underline shrink-0"
                 >
                   Batalkan
@@ -1740,11 +1730,14 @@ export default function KelolaBerandaPage() {
               )}
             </div>
 
-            <div className="aspect-square max-w-[180px] mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-[#0B2419] p-4 flex items-center justify-center">
-              {logoPreviewUrl || currentLogoUrl ? (
+            <div className="aspect-square max-w-[160px] mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-[#0B2419] p-4 flex items-center justify-center">
+              {logoKabinetPreviewUrl || currentLogoKabinetUrl ? (
                 <img
-                  src={logoPreviewUrl || resolveMediaUrl(currentLogoUrl)}
-                  alt="Logo Kabinet"
+                  src={
+                    logoKabinetPreviewUrl ||
+                    resolveMediaUrl(currentLogoKabinetUrl)
+                  }
+                  alt="Logo Parlemen"
                   className="w-full h-full object-contain"
                 />
               ) : (
@@ -1760,15 +1753,17 @@ export default function KelolaBerandaPage() {
             >
               <Upload className="w-4 h-4" />
               <span>
-                {logoKabinetFile ? 'Ganti Logo Baru' : 'Unggah Logo Kabinet'}
+                {logoKabinetFile
+                  ? 'Ganti Logo Parlemen'
+                  : 'Unggah Logo Parlemen'}
               </span>
               <input
-                ref={logoFileInputRef}
+                ref={logoKabinetFileInputRef}
                 id="logo_kabinet"
                 name="logo_kabinet"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                onChange={handleLogoFileChange}
+                onChange={handleLogoKabinetFileChange}
                 className="sr-only"
               />
             </label>
@@ -1780,30 +1775,30 @@ export default function KelolaBerandaPage() {
             )}
           </section>
 
-          {/* KARTU INFO BERITA OTOMATIS */}
+          {/* KARTU INFO SEKSI OTOMATIS (KEPENGURUSAN & BERITA) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-3">
             <h3 className="font-display text-sm font-bold text-slate-900">
-              Seksi Berita Terbaru (Otomatis 3 Terbaru)
+              Seksi Tersinkronisasi Otomatis
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Halaman Beranda otomatis menampilkan 3 berita dengan tanggal
-              publikasi terbaru dari modul Berita.
+              Foto &amp; data Pimpinan MPM di Beranda otomatis diambil dari
+              modul Kepengurusan, dan Berita menampilkan 3 publikasi terbaru:
             </p>
             <div className="space-y-2 pt-1">
               <Link
-                to="/admin/berita"
+                to="/admin/kepengurusan"
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-primary transition-colors"
               >
-                <span>Kelola Berita &amp; Publikasi</span>
+                <span>Foto &amp; Data Pimpinan (Kepengurusan)</span>
                 <span className="material-symbols-outlined text-[16px]">
                   arrow_forward
                 </span>
               </Link>
               <Link
-                to="/admin/kepengurusan"
+                to="/admin/berita"
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-primary transition-colors"
               >
-                <span>Kelola Struktur Kepengurusan Lengkap</span>
+                <span>3 Berita &amp; Publikasi Terbaru</span>
                 <span className="material-symbols-outlined text-[16px]">
                   arrow_forward
                 </span>

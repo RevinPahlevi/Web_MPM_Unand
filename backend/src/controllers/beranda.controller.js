@@ -1,5 +1,9 @@
 import { query } from '../config/db.js';
 import { deleteLocalFile } from '../middlewares/uploadMiddleware.js';
+import {
+  fetchInstagramPostPreview,
+  parseInstagramPostUrl,
+} from '../utils/instagramPreview.js';
 import { sanitizeString } from '../utils/sanitize.js';
 
 const DEFAULT_PROKER_UNGGULAN = [
@@ -55,56 +59,41 @@ const DEFAULT_PILAR_UTAMA = [
   },
 ];
 
-const DEFAULT_PIMPINAN_BERANDA = [
-  {
-    id: 'pimpinan-1',
-    nama_lengkap: 'Muhammad Farhan Al-Rasyid',
-    jabatan: 'Wakil Ketua I',
-    divisi_komisi: 'Bidang Legislasi & Pengawasan Internal',
-    foto_url: '',
-  },
-  {
-    id: 'pimpinan-2',
-    nama_lengkap: 'Ahmad Zaki Ramadhan',
-    jabatan: 'Ketua Umum',
-    divisi_komisi: 'Pimpinan Majelis Permusyawaratan Mahasiswa',
-    foto_url: '',
-  },
-  {
-    id: 'pimpinan-3',
-    nama_lengkap: 'Aisyah Putri Maharani',
-    jabatan: 'Wakil Ketua II',
-    divisi_komisi: 'Bidang Aspirasi, Humas & Kesekretariatan',
-    foto_url: '',
-  },
-];
-
 const DEFAULT_INSTAGRAM_HIGHLIGHTS = [
   {
     id: 'ig-1',
+    post_url: '',
     tag: 'Sidang Paripurna',
     caption: 'Pengesahan Ketetapan & Agenda Legislasi KM UNAND',
     foto_url: '',
   },
   {
     id: 'ig-2',
+    post_url: '',
     tag: 'Serap Aspirasi',
     caption: 'Dialog Terbuka Bersama Perwakilan 15 Fakultas',
     foto_url: '',
   },
   {
     id: 'ig-3',
+    post_url: '',
     tag: 'Sekolah Legislatif',
     caption: 'Pelatihan Legal Drafting & Teknik Persidangan',
     foto_url: '',
   },
   {
     id: 'ig-4',
+    post_url: '',
     tag: 'Kajian Publik',
     caption: 'Rilis Sikap & Pengawasan Kebijakan Kampus',
     foto_url: '',
   },
 ];
+
+const DEFAULT_DESKRIPSI_KABINET = [
+  'Parlemen Arunika Mandala hadir sebagai simbol cahaya fajar yang membawa semangat pembaruan, transparansi, dan kolaborasi aktif dalam mengawal aspirasi Keluarga Mahasiswa Universitas Andalas.',
+  'Berlandaskan integritas dan musyawarah mufakat, Parlemen Arunika Mandala berkomitmen memperkuat fungsi legislasi, pengawasan konstruktif, serta menjembatani suara mahasiswa dari seluruh fakultas menuju tata kelola kampus yang inklusif dan progresif.',
+].join('\n\n');
 
 const SELECT_COLUMNS = `
   id,
@@ -117,9 +106,10 @@ const SELECT_COLUMNS = `
   periode_aktif,
   teks_marquee,
   nama_kabinet,
+  logo_mpm,
   logo_kabinet,
+  deskripsi_kabinet,
   pilar_utama,
-  pimpinan_beranda,
   proker_unggulan,
   instagram_handle,
   instagram_url,
@@ -128,6 +118,7 @@ const SELECT_COLUMNS = `
   aspirasi_judul,
   aspirasi_deskripsi,
   youtube_url,
+  tiktok_url,
   updated_at
 `;
 
@@ -214,9 +205,10 @@ export async function getAdminBeranda(_req, res, next) {
           periode_aktif: 'Periode 2025/2026',
           teks_marquee: 'PARLEMEN ARUNIKA MANDALA',
           nama_kabinet: 'Arunika Mandala',
+          logo_mpm: '',
           logo_kabinet: '',
+          deskripsi_kabinet: DEFAULT_DESKRIPSI_KABINET,
           pilar_utama: DEFAULT_PILAR_UTAMA,
-          pimpinan_beranda: DEFAULT_PIMPINAN_BERANDA,
           proker_unggulan: DEFAULT_PROKER_UNGGULAN,
           instagram_handle: '@mpmkmunand',
           instagram_url: 'https://www.instagram.com/mpmkmunand',
@@ -225,6 +217,7 @@ export async function getAdminBeranda(_req, res, next) {
           aspirasi_judul: 'Punya Aspirasi atau Masukan untuk KM UNAND?',
           aspirasi_deskripsi: '',
           youtube_url: 'https://www.youtube.com',
+          tiktok_url: 'https://www.tiktok.com',
           updated_at: null,
         },
       });
@@ -233,6 +226,41 @@ export async function getAdminBeranda(_req, res, next) {
     return res.status(200).json({
       status: 'ok',
       data: beranda,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function previewInstagramPost(req, res, next) {
+  try {
+    const rawUrl = String(req.body?.url || '').trim();
+    if (!rawUrl) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Masukkan link postingan Instagram terlebih dahulu.',
+      });
+    }
+
+    const result = await fetchInstagramPostPreview(rawUrl);
+    if (!result.ok) {
+      return res.status(400).json({
+        status: 'error',
+        message: result.error,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'ok',
+      message: result.fetched
+        ? 'Data postingan Instagram berhasil diambil.'
+        : 'Link valid, namun Instagram membatasi pengambilan otomatis. Anda tetap bisa menyimpan link ini dan mengisi caption secara manual.',
+      data: {
+        post_url: result.post_url,
+        foto_url: result.foto_url,
+        caption: result.caption,
+        fetched: result.fetched,
+      },
     });
   } catch (err) {
     return next(err);
@@ -250,8 +278,8 @@ export async function updateAdminBeranda(req, res, next) {
       periode_aktif,
       teks_marquee,
       nama_kabinet,
+      deskripsi_kabinet,
       pilar_utama,
-      pimpinan_beranda,
       proker_unggulan,
       instagram_handle,
       instagram_url,
@@ -260,6 +288,7 @@ export async function updateAdminBeranda(req, res, next) {
       aspirasi_judul,
       aspirasi_deskripsi,
       youtube_url,
+      tiktok_url,
     } = req.body || {};
 
     const errors = [];
@@ -281,7 +310,7 @@ export async function updateAdminBeranda(req, res, next) {
       errors.push('Informasi kontak wajib diisi.');
     }
 
-    // Tanpa batas jumlah untuk program kerja unggulan!
+    // Tanpa batas jumlah untuk program kerja unggulan
     const rawProker = parseJsonArray(proker_unggulan);
     if (rawProker === null) {
       errors.push('Format data program kerja unggulan tidak valid.');
@@ -290,11 +319,6 @@ export async function updateAdminBeranda(req, res, next) {
     const rawPilar = parseJsonArray(pilar_utama);
     if (rawPilar === null) {
       errors.push('Format data 4 pilar utama tidak valid.');
-    }
-
-    const rawPimpinan = parseJsonArray(pimpinan_beranda);
-    if (rawPimpinan === null) {
-      errors.push('Format data pimpinan beranda tidak valid.');
     }
 
     const rawIgHighlights = parseJsonArray(instagram_highlights);
@@ -310,6 +334,11 @@ export async function updateAdminBeranda(req, res, next) {
     const cleanYoutubeUrl = String(youtube_url || '').trim();
     if (cleanYoutubeUrl && !/^https?:\/\/.+/i.test(cleanYoutubeUrl)) {
       errors.push('URL YouTube harus diawali dengan https:// atau http://.');
+    }
+
+    const cleanTiktokUrl = String(tiktok_url || '').trim();
+    if (cleanTiktokUrl && !/^https?:\/\/.+/i.test(cleanTiktokUrl)) {
+      errors.push('URL TikTok harus diawali dengan https:// atau http://.');
     }
 
     if (errors.length > 0) {
@@ -331,14 +360,25 @@ export async function updateAdminBeranda(req, res, next) {
       oldFilesToDelete.push(existing.gambar_utama);
     }
 
-    // 2. Logo / Foto Kabinet
-    const uploadedLogo = getUploadedUrl(req.files, 'logo_kabinet');
-    const finalLogoKabinet = uploadedLogo || existing?.logo_kabinet || '';
-    if (uploadedLogo && existing?.logo_kabinet && existing.logo_kabinet !== uploadedLogo) {
+    // 2. Logo MPM KM UNAND (Slide 1 Tentang Kami)
+    const uploadedLogoMpm = getUploadedUrl(req.files, 'logo_mpm');
+    const finalLogoMpm = uploadedLogoMpm || existing?.logo_mpm || '';
+    if (uploadedLogoMpm && existing?.logo_mpm && existing.logo_mpm !== uploadedLogoMpm) {
+      oldFilesToDelete.push(existing.logo_mpm);
+    }
+
+    // 3. Logo Parlemen / Kabinet (Slide 2 Tentang Kami)
+    const uploadedLogoKabinet = getUploadedUrl(req.files, 'logo_kabinet');
+    const finalLogoKabinet = uploadedLogoKabinet || existing?.logo_kabinet || '';
+    if (
+      uploadedLogoKabinet &&
+      existing?.logo_kabinet &&
+      existing.logo_kabinet !== uploadedLogoKabinet
+    ) {
       oldFilesToDelete.push(existing.logo_kabinet);
     }
 
-    // 3. Program Kerja Unggulan (tanpa batas jumlah)
+    // 4. Program Kerja Unggulan (tanpa batas jumlah)
     const finalProker =
       rawProker !== undefined
         ? rawProker
@@ -353,7 +393,7 @@ export async function updateAdminBeranda(req, res, next) {
             .filter((item) => item.judul || item.deskripsi)
         : existing?.proker_unggulan || DEFAULT_PROKER_UNGGULAN;
 
-    // 4. 4 Pilar Utama
+    // 5. 4 Pilar Utama
     const finalPilar =
       rawPilar !== undefined
         ? rawPilar.slice(0, 4).map((item, idx) => ({
@@ -364,44 +404,57 @@ export async function updateAdminBeranda(req, res, next) {
           }))
         : existing?.pilar_utama || DEFAULT_PILAR_UTAMA;
 
-    // 5. 3 Pimpinan Beranda (dengan upload foto per pimpinan)
-    const existingPimpinan = Array.isArray(existing?.pimpinan_beranda)
-      ? existing.pimpinan_beranda
-      : DEFAULT_PIMPINAN_BERANDA;
-    const basePimpinan = rawPimpinan !== undefined ? rawPimpinan : existingPimpinan;
-    const finalPimpinan = basePimpinan.slice(0, 3).map((item, idx) => {
-      const uploadedPhoto = getUploadedUrl(req.files, `pimpinan_foto_${idx}`);
-      const prevPhoto = existingPimpinan[idx]?.foto_url || item?.foto_url || '';
-      if (uploadedPhoto && prevPhoto && prevPhoto !== uploadedPhoto) {
-        oldFilesToDelete.push(prevPhoto);
-      }
-      return {
-        id: sanitizeString(String(item?.id || `pimpinan-${idx + 1}`)),
-        nama_lengkap: sanitizeString(String(item?.nama_lengkap || '')),
-        jabatan: sanitizeString(String(item?.jabatan || '')),
-        divisi_komisi: sanitizeString(String(item?.divisi_komisi || '')),
-        foto_url: uploadedPhoto || String(item?.foto_url || prevPhoto || ''),
-      };
-    });
-
-    // 6. 4 Sorotan Instagram (dengan upload foto per kartu)
+    // 6. 4 Sorotan Instagram (diambil dari link postingan Instagram)
     const existingIg = Array.isArray(existing?.instagram_highlights)
       ? existing.instagram_highlights
       : DEFAULT_INSTAGRAM_HIGHLIGHTS;
     const baseIg = rawIgHighlights !== undefined ? rawIgHighlights : existingIg;
-    const finalIgHighlights = baseIg.slice(0, 4).map((item, idx) => {
-      const uploadedIgPhoto = getUploadedUrl(req.files, `ig_foto_${idx}`);
-      const prevPhoto = existingIg[idx]?.foto_url || item?.foto_url || '';
-      if (uploadedIgPhoto && prevPhoto && prevPhoto !== uploadedIgPhoto) {
-        oldFilesToDelete.push(prevPhoto);
-      }
-      return {
-        id: sanitizeString(String(item?.id || `ig-${idx + 1}`)),
-        tag: sanitizeString(String(item?.tag || '')),
-        caption: sanitizeString(String(item?.caption || '')),
-        foto_url: uploadedIgPhoto || String(item?.foto_url || prevPhoto || ''),
-      };
-    });
+
+    const finalIgHighlights = await Promise.all(
+      baseIg.slice(0, 4).map(async (item, idx) => {
+        const prevItem = existingIg[idx] || {};
+        const rawPostUrl = String(item?.post_url || '').trim();
+        const parsedPost = parseInstagramPostUrl(rawPostUrl);
+        const normalizedPostUrl = parsedPost ? parsedPost.canonicalUrl : rawPostUrl;
+
+        let fotoUrl = String(item?.foto_url || '').trim();
+        let caption = sanitizeString(String(item?.caption || ''));
+        const tag = sanitizeString(String(item?.tag || ''));
+
+        const postUrlChanged =
+          Boolean(normalizedPostUrl) && normalizedPostUrl !== String(prevItem.post_url || '').trim();
+
+        // Jika link postingan valid dan berubah (atau belum punya foto lokal), ambil otomatis
+        if (parsedPost && (postUrlChanged || !fotoUrl)) {
+          const preview = await fetchInstagramPostPreview(normalizedPostUrl);
+          if (preview.ok) {
+            if (preview.foto_url) {
+              if (prevItem.foto_url && prevItem.foto_url !== preview.foto_url) {
+                oldFilesToDelete.push(prevItem.foto_url);
+              }
+              fotoUrl = preview.foto_url;
+            }
+            if (!caption && preview.caption) {
+              caption = sanitizeString(preview.caption);
+            }
+          }
+        } else if (
+          prevItem.foto_url &&
+          fotoUrl &&
+          prevItem.foto_url !== fotoUrl
+        ) {
+          oldFilesToDelete.push(prevItem.foto_url);
+        }
+
+        return {
+          id: sanitizeString(String(item?.id || `ig-${idx + 1}`)),
+          post_url: normalizedPostUrl,
+          tag,
+          caption,
+          foto_url: fotoUrl,
+        };
+      })
+    );
 
     const finalPeriode =
       String(periode_aktif || '').trim() ||
@@ -415,6 +468,10 @@ export async function updateAdminBeranda(req, res, next) {
       String(nama_kabinet || '').trim() ||
       existing?.nama_kabinet ||
       'Arunika Mandala';
+    const finalDeskripsiKabinet =
+      deskripsi_kabinet !== undefined
+        ? String(deskripsi_kabinet).trim()
+        : existing?.deskripsi_kabinet || DEFAULT_DESKRIPSI_KABINET;
     const finalIgHandle =
       String(instagram_handle || '').trim() ||
       existing?.instagram_handle ||
@@ -437,6 +494,8 @@ export async function updateAdminBeranda(req, res, next) {
       '';
     const finalYoutubeUrl =
       cleanYoutubeUrl || existing?.youtube_url || 'https://www.youtube.com';
+    const finalTiktokUrl =
+      cleanTiktokUrl || existing?.tiktok_url || 'https://www.tiktok.com';
 
     let savedRow;
 
@@ -445,17 +504,17 @@ export async function updateAdminBeranda(req, res, next) {
         `
         INSERT INTO beranda (
           judul, deskripsi_mpm, visi, misi, gambar_utama, kontak,
-          periode_aktif, teks_marquee, nama_kabinet, logo_kabinet,
-          pilar_utama, pimpinan_beranda, proker_unggulan,
+          periode_aktif, teks_marquee, nama_kabinet, logo_mpm, logo_kabinet, deskripsi_kabinet,
+          pilar_utama, proker_unggulan,
           instagram_handle, instagram_url, instagram_deskripsi, instagram_highlights,
-          aspirasi_judul, aspirasi_deskripsi, youtube_url, updated_at
+          aspirasi_judul, aspirasi_deskripsi, youtube_url, tiktok_url, updated_at
         )
         VALUES (
           $1, $2, $3, $4, $5, $6,
-          $7, $8, $9, $10,
-          $11::jsonb, $12::jsonb, $13::jsonb,
-          $14, $15, $16, $17::jsonb,
-          $18, $19, $20, NOW()
+          $7, $8, $9, $10, $11, $12,
+          $13::jsonb, $14::jsonb,
+          $15, $16, $17, $18::jsonb,
+          $19, $20, $21, $22, NOW()
         )
         RETURNING ${SELECT_COLUMNS}
         `,
@@ -469,9 +528,10 @@ export async function updateAdminBeranda(req, res, next) {
           finalPeriode,
           finalMarquee,
           finalKabinet,
+          finalLogoMpm,
           finalLogoKabinet,
+          finalDeskripsiKabinet,
           JSON.stringify(finalPilar),
-          JSON.stringify(finalPimpinan),
           JSON.stringify(finalProker),
           finalIgHandle,
           finalIgUrl,
@@ -480,6 +540,7 @@ export async function updateAdminBeranda(req, res, next) {
           finalAspirasiJudul,
           finalAspirasiDeskripsi,
           finalYoutubeUrl,
+          finalTiktokUrl,
         ]
       );
       savedRow = rows[0];
@@ -496,19 +557,21 @@ export async function updateAdminBeranda(req, res, next) {
             periode_aktif = $7,
             teks_marquee = $8,
             nama_kabinet = $9,
-            logo_kabinet = $10,
-            pilar_utama = $11::jsonb,
-            pimpinan_beranda = $12::jsonb,
-            proker_unggulan = $13::jsonb,
-            instagram_handle = $14,
-            instagram_url = $15,
-            instagram_deskripsi = $16,
-            instagram_highlights = $17::jsonb,
-            aspirasi_judul = $18,
-            aspirasi_deskripsi = $19,
-            youtube_url = $20,
+            logo_mpm = $10,
+            logo_kabinet = $11,
+            deskripsi_kabinet = $12,
+            pilar_utama = $13::jsonb,
+            proker_unggulan = $14::jsonb,
+            instagram_handle = $15,
+            instagram_url = $16,
+            instagram_deskripsi = $17,
+            instagram_highlights = $18::jsonb,
+            aspirasi_judul = $19,
+            aspirasi_deskripsi = $20,
+            youtube_url = $21,
+            tiktok_url = $22,
             updated_at = NOW()
-        WHERE id = $21
+        WHERE id = $23
         RETURNING ${SELECT_COLUMNS}
         `,
         [
@@ -521,9 +584,10 @@ export async function updateAdminBeranda(req, res, next) {
           finalPeriode,
           finalMarquee,
           finalKabinet,
+          finalLogoMpm,
           finalLogoKabinet,
+          finalDeskripsiKabinet,
           JSON.stringify(finalPilar),
-          JSON.stringify(finalPimpinan),
           JSON.stringify(finalProker),
           finalIgHandle,
           finalIgUrl,
@@ -532,6 +596,7 @@ export async function updateAdminBeranda(req, res, next) {
           finalAspirasiJudul,
           finalAspirasiDeskripsi,
           finalYoutubeUrl,
+          finalTiktokUrl,
           existing.id,
         ]
       );

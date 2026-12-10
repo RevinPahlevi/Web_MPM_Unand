@@ -103,18 +103,11 @@ export default function HomePage() {
     };
   }, [beranda]);
 
-  // Prioritas: data Kepengurusan periode aktif → isian manual Kelola Beranda → data contoh
+  // Data pimpinan & foto diambil langsung dari modul Kepengurusan periode aktif
   const activePimpinan = useMemo(() => {
-    if (pimpinan) return pimpinan;
-    if (
-      Array.isArray(beranda?.pimpinan_beranda) &&
-      beranda.pimpinan_beranda.length > 0 &&
-      beranda.pimpinan_beranda.some((p) => p?.nama_lengkap?.trim())
-    ) {
-      return beranda.pimpinan_beranda;
-    }
+    if (pimpinan && pimpinan.length > 0) return pimpinan;
     return MOCK_PIMPINAN;
-  }, [beranda, pimpinan]);
+  }, [pimpinan]);
 
   // Animasi muncul dari bawah ke atas (scroll-reveal) untuk seluruh elemen & card di Beranda
   useEffect(() => {

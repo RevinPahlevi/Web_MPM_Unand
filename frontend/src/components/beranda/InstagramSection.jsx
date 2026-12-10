@@ -97,12 +97,13 @@ export default function InstagramSection({ beranda }) {
                   const photoSrc = post.foto_url
                     ? resolveMediaUrl(post.foto_url)
                     : '';
+                  const targetUrl = post.post_url?.trim() || url;
                   const accent =
                     post.accent || FALLBACK_ACCENTS[idx % FALLBACK_ACCENTS.length];
                   return (
                     <a
                       key={post.id || idx}
-                      href={url}
+                      href={targetUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`group relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br ${accent} border border-[#1E4D37] hover:border-[#F5A623]/60 p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1`}

@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   Layers,
   Megaphone,
@@ -13,6 +16,7 @@ import {
   resolveMediaUrl,
 } from '../../utils/berandaParser';
 import logoArunika from '../../pages/public/arunikamandala.png';
+import logoMpm from '../../pages/public/logompm.png';
 import SectionHeading from './SectionHeading';
 
 const FOUR_PILLARS = [
@@ -46,11 +50,23 @@ const FOUR_PILLARS = [
   },
 ];
 
+const DEFAULT_DESKRIPSI_KABINET = [
+  'Parlemen Arunika Mandala hadir sebagai simbol cahaya fajar yang membawa semangat pembaruan, transparansi, dan kolaborasi aktif dalam mengawal aspirasi Keluarga Mahasiswa Universitas Andalas.',
+  'Berlandaskan integritas dan musyawarah mufakat, Parlemen Arunika Mandala berkomitmen memperkuat fungsi legislasi, pengawasan konstruktif, serta menjembatani suara mahasiswa dari seluruh fakultas menuju tata kelola kampus yang inklusif dan progresif.',
+];
+
 export default function AboutVisionSection({ beranda }) {
-  const paragraphs = parseParagraphs(beranda?.deskripsi_mpm);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const mpmParagraphs = parseParagraphs(beranda?.deskripsi_mpm);
+  const kabinetParagraphs = parseParagraphs(beranda?.deskripsi_kabinet);
   const misiItems = parseMisiItems(beranda?.misi);
+
+  const mpmLogoUrl = resolveMediaUrl(beranda?.logo_mpm) || logoMpm;
   const kabinetLogoUrl = resolveMediaUrl(beranda?.logo_kabinet) || logoArunika;
   const namaKabinet = beranda?.nama_kabinet || 'Arunika Mandala';
+  const periodeAktif = beranda?.periode_aktif || 'Periode 2025/2026';
+
   const pillars = FOUR_PILLARS.map((defaultPillar, idx) => {
     const custom = Array.isArray(beranda?.pilar_utama)
       ? beranda.pilar_utama[idx]
@@ -61,6 +77,47 @@ export default function AboutVisionSection({ beranda }) {
       description: custom?.description?.trim() || defaultPillar.description,
     };
   });
+
+  const slides = [
+    {
+      id: 'mpm',
+      tabLabel: 'MPM KM UNAND',
+      badge: 'Tentang Kami',
+      titleWhite: 'Mengenal',
+      titleGold: 'MPM KM UNAND',
+      logoUrl: mpmLogoUrl,
+      logoAlt: 'Logo MPM KM Universitas Andalas',
+      logoCaption: `MPM KM UNAND • ${periodeAktif}`,
+      paragraphs:
+        mpmParagraphs.length > 0
+          ? mpmParagraphs
+          : beranda?.deskripsi_mpm
+          ? [beranda.deskripsi_mpm]
+          : [],
+    },
+    {
+      id: 'parlemen',
+      tabLabel: namaKabinet,
+      badge: 'Identitas Parlemen',
+      titleWhite: 'Mengenal',
+      titleGold: namaKabinet,
+      logoUrl: kabinetLogoUrl,
+      logoAlt: `Logo Parlemen ${namaKabinet} MPM KM Universitas Andalas`,
+      logoCaption: `${namaKabinet} • ${periodeAktif}`,
+      paragraphs:
+        kabinetParagraphs.length > 0
+          ? kabinetParagraphs
+          : DEFAULT_DESKRIPSI_KABINET,
+    },
+  ];
+
+  const handlePrevSlide = () => {
+    setActiveSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  };
+
+  const handleNextSlide = () => {
+    setActiveSlide((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
+  };
 
   return (
     <section
@@ -77,69 +134,117 @@ export default function AboutVisionSection({ beranda }) {
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header & Deskripsi Berdampingan dengan Logo Arunika Mandala */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Kolom Kiri: Logo Arunika Mandala */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center reveal-card">
-            <div className="relative flex items-center justify-center p-6 sm:p-8">
-              {/* Pendar cahaya ambient emerald & emas di belakang logo */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute -bottom-2 -right-2 w-36 h-36 rounded-full bg-[#F5A623]/15 blur-2xl pointer-events-none"
-              />
-              <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl bg-[#0E2B1E]/60 backdrop-blur-md border border-[#1E4D37] hover:border-[#F5A623]/50 p-7 sm:p-8 flex items-center justify-center shadow-2xl shadow-black/35 transition-all duration-500 hover:-translate-y-1">
-                <img
-                  src={kabinetLogoUrl}
-                  alt={`Logo ${namaKabinet} MPM KM Universitas Andalas`}
-                  loading="lazy"
-                  className="w-full h-full object-contain drop-shadow-[0_14px_28px_rgba(16,185,129,0.28)]"
-                />
-              </div>
+        {/* Slider Mengenal MPM KM UNAND & Mengenal Parlemen */}
+        <div className="reveal-card">
+          <div className="overflow-hidden">
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+            >
+              {slides.map((slide) => (
+                <div key={slide.id} className="w-full shrink-0">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                    {/* Kolom Kiri: Logo */}
+                    <div className="lg:col-span-5 flex flex-col items-center justify-center">
+                      <div className="relative flex items-center justify-center p-6 sm:p-8">
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute -bottom-2 -right-2 w-36 h-36 rounded-full bg-[#F5A623]/15 blur-2xl pointer-events-none"
+                        />
+                        <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl bg-[#0E2B1E]/60 backdrop-blur-md border border-[#1E4D37] hover:border-[#F5A623]/50 p-7 sm:p-8 flex items-center justify-center shadow-2xl shadow-black/35 transition-all duration-500 hover:-translate-y-1">
+                          <img
+                            src={slide.logoUrl}
+                            alt={slide.logoAlt}
+                            loading="lazy"
+                            className="w-full h-full object-contain drop-shadow-[0_14px_28px_rgba(16,185,129,0.28)]"
+                          />
+                        </div>
+                      </div>
+                      <span className="mt-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0E2B1E]/80 border border-[#1E4D37] text-[11px] font-bold uppercase tracking-[0.16em] text-[#D1FAE5]/85">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
+                        {slide.logoCaption}
+                      </span>
+                    </div>
+
+                    {/* Kolom Kanan: Judul & Deskripsi */}
+                    <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
+                      <div className="hidden lg:block">
+                        <SectionHeading
+                          align="left"
+                          badge={slide.badge}
+                          titleWhite={slide.titleWhite}
+                          titleGold={slide.titleGold}
+                        />
+                      </div>
+                      <div className="lg:hidden">
+                        <SectionHeading
+                          align="center"
+                          badge={slide.badge}
+                          titleWhite={slide.titleWhite}
+                          titleGold={slide.titleGold}
+                        />
+                      </div>
+
+                      <div className="mt-7 space-y-4 text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed max-w-2xl">
+                        {slide.paragraphs.map((paragraph, idx) => (
+                          <p key={idx}>{paragraph}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-            <span className="mt-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0E2B1E]/80 border border-[#1E4D37] text-[11px] font-bold uppercase tracking-[0.16em] text-[#D1FAE5]/85">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
-              {namaKabinet} • {beranda?.periode_aktif || 'Periode 2025/2026'}
-            </span>
           </div>
 
-          {/* Kolom Kanan: Judul & Deskripsi MPM KM UNAND */}
-          <div
-            className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left reveal-card"
-            style={{ transitionDelay: '100ms' }}
-          >
-            <div className="hidden lg:block">
-              <SectionHeading
-                align="left"
-                badge="Tentang Kami"
-                titleWhite="Mengenal"
-                titleGold="MPM KM UNAND"
-              />
-            </div>
-            <div className="lg:hidden">
-              <SectionHeading
-                align="center"
-                badge="Tentang Kami"
-                titleWhite="Mengenal"
-                titleGold="MPM KM UNAND"
-              />
+          {/* Kontrol Tombol Slide (Panah + Tab Switcher) */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handlePrevSlide}
+              aria-label="Slide sebelumnya"
+              className="w-10 h-10 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div className="inline-flex items-center p-1 rounded-full bg-[#0E2B1E]/90 border border-[#1E4D37]">
+              {slides.map((slide, idx) => {
+                const isActive = activeSlide === idx;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 ${
+                      isActive
+                        ? 'bg-[#F5A623] text-[#061A11] shadow-md shadow-[#F5A623]/25'
+                        : 'text-[#D1FAE5]/80 hover:text-white'
+                    }`}
+                  >
+                    {slide.tabLabel}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="mt-7 space-y-4 text-sm sm:text-base text-[#D1FAE5]/90 leading-relaxed max-w-2xl">
-              {paragraphs.length > 0 ? (
-                paragraphs.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)
-              ) : (
-                <p>{beranda?.deskripsi_mpm}</p>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={handleNextSlide}
+              aria-label="Slide berikutnya"
+              className="w-10 h-10 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
 
         {/* Grid 4 Pilar Ringkas */}
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {pillars.map((pillar, idx) => {
             const Icon = pillar.icon;
             return (
@@ -193,7 +298,7 @@ export default function AboutVisionSection({ beranda }) {
             </div>
           </div>
 
-          {/* Kolom Kanan: Visi (#F5A623) */}
+          {/* Kolom Kanan: Visi (#F5A623) — font disamakan dengan panel Misi di sampingnya */}
           <div className="bg-[#F5A623] p-8 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
             <div
               aria-hidden="true"
@@ -209,14 +314,14 @@ export default function AboutVisionSection({ beranda }) {
                 Arah Strategis MPM KM UNAND
               </h3>
 
-              <blockquote className="mt-6 font-serif italic text-xl sm:text-2xl font-bold text-[#061A11] leading-relaxed border-l-4 border-[#061A11]/40 pl-5">
+              <blockquote className="mt-6 text-base sm:text-lg font-semibold text-[#061A11] leading-relaxed border-l-4 border-[#061A11]/40 pl-5">
                 &ldquo;{beranda?.visi}&rdquo;
               </blockquote>
             </div>
 
             <div className="relative z-10 mt-8 pt-5 border-t border-[#061A11]/20 flex items-center justify-between text-xs font-bold text-[#061A11]/80">
               <span>Konstitusi KM Universitas Andalas</span>
-              <span>{beranda?.periode_aktif || 'Periode 2025/2026'}</span>
+              <span>{periodeAktif}</span>
             </div>
           </div>
         </div>
