@@ -24,7 +24,7 @@ export default function InstagramSection({ beranda }) {
       : MOCK_INSTAGRAM_HIGHLIGHTS;
 
   return (
-    <section className="relative w-full bg-[#071A12] py-20 lg:py-24 overflow-hidden">
+    <section className="relative w-full bg-[#071A12] py-14 sm:py-20 lg:py-24 overflow-hidden">
       <Sparkles
         aria-hidden="true"
         className="absolute top-12 right-14 w-8 h-8 text-[#F5A623] opacity-15 pointer-events-none"

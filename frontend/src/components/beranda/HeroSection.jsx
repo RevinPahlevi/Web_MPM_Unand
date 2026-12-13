@@ -76,7 +76,7 @@ export default function HeroSection({ beranda }) {
   const { line1, accentWord, line3 } = splitEditorialHeadline(beranda?.judul);
 
   return (
-    <section className="relative min-h-[90vh] w-full flex flex-col justify-center overflow-hidden bg-[#071A12] text-white">
+    <section className="relative min-h-[90vh] supports-[height:100svh]:min-h-[88svh] sm:supports-[height:100svh]:min-h-[90svh] w-full flex flex-col justify-center overflow-hidden bg-[#071A12] text-white">
       {/* Latar foto utama (tanpa lazy agar LCP cepat) */}
       <img
         src={heroBg}
@@ -141,9 +141,9 @@ export default function HeroSection({ beranda }) {
       </div>
 
       {/* Konten Utama Hero */}
-      <div className="relative z-10 w-full pt-32 pb-16 sm:pt-36 sm:pb-20 text-center flex flex-col items-center">
+      <div className="relative z-10 w-full pt-24 pb-16 sm:pt-36 sm:pb-20 text-center flex flex-col items-center">
         {/* Headline 3 Baris: Kombinasi Bold Sans + Italic Playfair Display Emas */}
-        <h1 className="px-4 sm:px-6 lg:px-8 font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.14] text-white max-w-4xl hero-stagger-1">
+        <h1 className="px-4 sm:px-6 lg:px-8 font-display text-[2rem] sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.14] text-balance text-white max-w-4xl hero-stagger-1">
           <span className="block">{line1}</span>
           <span className="block font-serif italic font-bold text-[#F5A623] my-1 sm:my-1.5">
             {accentWord}
@@ -154,7 +154,7 @@ export default function HeroSection({ beranda }) {
         {/* Marquee Editorial Besar Transparan: PARLEMEN ARUNIKA MANDALA */}
         <div
           aria-hidden="true"
-          className="mt-20 sm:mt-24 lg:mt-32 w-full overflow-hidden select-none pointer-events-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] hero-stagger-2"
+          className="mt-14 sm:mt-24 lg:mt-32 w-full overflow-hidden select-none pointer-events-none [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)] hero-stagger-2"
         >
           <div className="arunika-marquee-track items-center py-1">
             {[0, 1].map((loopIdx) => (

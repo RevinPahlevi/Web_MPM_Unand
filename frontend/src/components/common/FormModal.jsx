@@ -41,7 +41,7 @@ export default function FormModal({
       aria-modal="true"
       aria-labelledby="form-modal-title"
     >
-      <div className="w-full sm:max-w-xl max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 login-card-in">
+      <div className="w-full sm:max-w-xl max-h-[92vh] max-h-[92dvh] pb-safe sm:pb-0 flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 login-card-in">
         <div className="flex items-start gap-3.5 p-5 sm:p-6 border-b border-slate-100">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 text-primary flex items-center justify-center shrink-0">
             <span className="material-symbols-outlined text-[20px]">{icon}</span>

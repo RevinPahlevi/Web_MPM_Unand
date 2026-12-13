@@ -18,7 +18,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
   const latestItems = Array.isArray(berita) ? berita.slice(0, 3) : [];
 
   return (
-    <section className="relative w-full bg-[#0B2419] py-20 lg:py-24 border-y border-[#1E4D37]/60 overflow-hidden">
+    <section className="relative w-full bg-[#0B2419] py-14 sm:py-20 lg:py-24 border-y border-[#1E4D37]/60 overflow-hidden">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Split Header */}
         <div className="reveal-card flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -40,7 +40,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
 
         {/* Loading Skeleton */}
         {loading ? (
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
@@ -72,7 +72,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
           </div>
         ) : (
           /* Grid 3 Berita Terbaru */
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {latestItems.map((item, idx) => {
               const thumbUrl = resolveMediaUrl(item.gambar_url);
               const isRealId =
@@ -113,7 +113,7 @@ export default function LatestNewsSection({ berita = [], loading = false }) {
                     </span>
                   </Link>
 
-                  <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                     <div>
                       <Link to={detailLink}>
                         <h3 className="font-display text-lg font-bold text-white group-hover:text-[#F5A623] transition-colors line-clamp-2 leading-snug">

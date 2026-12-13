@@ -25,10 +25,10 @@ export default function Footer({ beranda }) {
 
   return (
     <footer className="w-full bg-gradient-to-b from-[#092A1B] to-[#061810] border-t border-[#1E4D37] text-[#D1FAE5]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#1E4D37]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 pb-8 pb-safe-extra">
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-9 sm:gap-10 pb-10 sm:pb-12 border-b border-[#1E4D37]">
           {/* Kolom Identitas & Kontak */}
-          <div className="md:col-span-5 flex flex-col gap-4">
+          <div className="col-span-2 md:col-span-5 flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <InstitutionalLogo inverted className="w-11 h-11" />
               <div>
@@ -53,14 +53,14 @@ export default function Footer({ beranda }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram MPM KM UNAND"
-                className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
               >
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a
                 href={`mailto:${email}`}
                 aria-label="Email MPM KM UNAND"
-                className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
               >
                 <Mail className="w-4 h-4" />
               </a>
@@ -69,7 +69,7 @@ export default function Footer({ beranda }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube MPM KM UNAND"
-                className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
               >
                 <YoutubeIcon className="w-4 h-4" />
               </a>
@@ -78,7 +78,7 @@ export default function Footer({ beranda }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="TikTok MPM KM UNAND"
-                className="w-9 h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-[#0E2B1E] border border-[#1E4D37] text-[#D1FAE5] hover:text-[#F5A623] hover:border-[#F5A623]/60 flex items-center justify-center transition-colors"
               >
                 <TikTokIcon className="w-4 h-4" />
               </a>
@@ -86,11 +86,11 @@ export default function Footer({ beranda }) {
           </div>
 
           {/* Kolom 5 Menu Navigasi */}
-          <div className="md:col-span-3 flex flex-col gap-3">
+          <div className="col-span-2 sm:col-span-1 md:col-span-3 flex flex-col gap-3">
             <h3 className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-[#F5A623]">
               Navigasi
             </h3>
-            <ul className="flex flex-col gap-2.5 text-sm">
+            <ul className="grid grid-cols-2 sm:grid-cols-1 gap-x-4 gap-y-2.5 text-sm">
               {PUBLIC_NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <Link
@@ -105,7 +105,7 @@ export default function Footer({ beranda }) {
           </div>
 
           {/* Kolom Kontak Sekretariat */}
-          <div className="md:col-span-4 flex flex-col gap-3">
+          <div className="col-span-2 sm:col-span-1 md:col-span-4 flex flex-col gap-3">
             <h3 className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-[#F5A623]">
               Kontak Sekretariat
             </h3>
@@ -136,7 +136,7 @@ export default function Footer({ beranda }) {
         </div>
 
         {/* Hak Cipta */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#CBD5E1]/75">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-xs text-center sm:text-left text-[#CBD5E1]/75">
           <p>
             © {new Date().getFullYear()} MPM KM Universitas Andalas. Hak Cipta
             Dilindungi Undang-Undang.

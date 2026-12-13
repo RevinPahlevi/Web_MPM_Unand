@@ -9,7 +9,7 @@ export default function AspirationBanner({ beranda }) {
     'Sampaikan keluhan, saran kebijakan, maupun evaluasi kegiatan kemahasiswaan secara langsung kepada MPM KM Universitas Andalas untuk kami tindak lanjuti secara objektif.';
 
   return (
-    <section className="relative w-full bg-[#0B2419] py-20 lg:py-24 overflow-hidden">
+    <section className="relative w-full bg-[#0B2419] py-14 sm:py-20 lg:py-24 overflow-hidden">
       <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="reveal-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#103A27] to-[#0B2A1C] border border-[#F5A623]/35 p-8 sm:p-12 shadow-2xl shadow-black/40">
           {/* Pendar cahaya ambient emas & emerald di sudut berlawanan */}

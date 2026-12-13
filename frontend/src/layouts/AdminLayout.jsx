@@ -64,7 +64,7 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f9f8] flex text-slate-900 antialiased">
+    <div className="min-h-screen min-h-[100dvh] bg-[#f6f9f8] flex text-slate-900 antialiased">
       {/* Overlay Mobile Sidebar */}
       <div
         className={`fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
@@ -76,7 +76,7 @@ export default function AdminLayout() {
 
       {/* SIDEBAR ADMIN HIJAU MODERN (Collapsible di Mobile, Tepat 5 Menu) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[284px] bg-gradient-to-b from-[#002b20] via-[#003527] to-[#022017] text-white border-r border-emerald-950/40 shadow-[8px_0_32px_-12px_rgba(0,33,23,0.35)] flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-[284px] bg-gradient-to-b from-[#002b20] via-[#003527] to-[#022017] text-white border-r border-emerald-950/40 shadow-[8px_0_32px_-12px_rgba(0,33,23,0.35)] flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pt-safe pb-safe lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -220,7 +220,7 @@ export default function AdminLayout() {
       {/* AREA KONTEN KANAN */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* TOP HEADER — Tinggi h-[76px] sama rata presisi dengan header sidebar */}
-        <header className="sticky top-0 z-30 h-[76px] bg-white/90 backdrop-blur-md border-b border-slate-200/85 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-[76px] box-content pt-safe bg-white/90 backdrop-blur-md border-b border-slate-200/85 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"

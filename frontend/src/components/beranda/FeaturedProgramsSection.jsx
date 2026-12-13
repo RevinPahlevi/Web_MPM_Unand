@@ -17,7 +17,7 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
   }
 
   return (
-    <section className="relative w-full bg-[#071A12] py-20 lg:py-24 overflow-hidden">
+    <section className="relative w-full bg-[#071A12] py-14 sm:py-20 lg:py-24 overflow-hidden">
       {/* Pola dot-grid tipis */}
       <div
         aria-hidden="true"
@@ -38,7 +38,7 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
           />
         </div>
 
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="mt-10 sm:mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {prokerUnggulan.map((item, idx) => {
             const Icon = PROKER_ICONS[idx % PROKER_ICONS.length];
             const displayNumber =
@@ -48,7 +48,7 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
               <article
                 key={item.id || idx}
                 style={{ transitionDelay: `${(idx % 3) * 100}ms` }}
-                className="reveal-card group relative overflow-hidden rounded-2xl bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] p-7 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col justify-between"
+                className="reveal-card group relative overflow-hidden rounded-2xl bg-[#0E2B1E]/85 backdrop-blur-md border border-[#1E4D37] p-5 sm:p-7 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35 transition-all duration-300 flex flex-col justify-between"
               >
                 {/* Garis aksen atas saat hover */}
                 <span
@@ -77,7 +77,7 @@ export default function FeaturedProgramsSection({ prokerUnggulan = [] }) {
                     </span>
                   )}
 
-                  <h3 className="mt-3.5 font-display text-xl font-bold text-white group-hover:text-[#F5A623] transition-colors leading-snug">
+                  <h3 className="mt-3.5 font-display text-lg sm:text-xl font-bold text-white group-hover:text-[#F5A623] transition-colors leading-snug">
                     {item.judul}
                   </h3>
 

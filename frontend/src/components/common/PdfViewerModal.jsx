@@ -110,7 +110,7 @@ export default function PdfViewerModal({
       aria-label={`Penampil dokumen ${title}`}
     >
       {/* TOOLBAR */}
-      <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 bg-[#071A12] border-b border-[#1E4D37] text-white shadow-lg">
+      <div className="pt-safe flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 bg-[#071A12] border-b border-[#1E4D37] text-white shadow-lg">
         <span className="hidden sm:flex w-9 h-9 rounded-xl bg-[#F5A623]/15 border border-[#F5A623]/30 text-[#F5A623] items-center justify-center shrink-0">
           <span className="material-symbols-outlined text-[20px]">picture_as_pdf</span>
         </span>
@@ -158,7 +158,7 @@ export default function PdfViewerModal({
       </div>
 
       {/* AREA BACA */}
-      <div ref={scrollRef} className="relative flex-1 overflow-auto">
+      <div ref={scrollRef} className="relative flex-1 overflow-auto overscroll-contain pb-safe">
         {status === 'loading' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-emerald-50">
             <span className="w-8 h-8 border-[3px] border-white/30 border-t-white rounded-full animate-spin" />

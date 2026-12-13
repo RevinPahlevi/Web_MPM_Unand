@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -111,6 +111,20 @@ export default function AboutVisionSection({ beranda }) {
     },
   ];
 
+  // Geser (swipe) slider dengan jari di perangkat sentuh
+  const touchStartX = useRef(null);
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const delta = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 50) return;
+    if (delta < 0) handleNextSlide();
+    else handlePrevSlide();
+  };
+
   const handlePrevSlide = () => {
     setActiveSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
   };
@@ -122,7 +136,7 @@ export default function AboutVisionSection({ beranda }) {
   return (
     <section
       id="tentang"
-      className="relative w-full bg-[#071A12] py-20 lg:py-24 overflow-hidden scroll-mt-16"
+      className="relative w-full bg-[#071A12] py-14 sm:py-20 lg:py-24 overflow-hidden scroll-mt-16"
     >
       <Sparkles
         aria-hidden="true"
@@ -136,14 +150,18 @@ export default function AboutVisionSection({ beranda }) {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Slider Mengenal MPM KM UNAND & Mengenal Parlemen */}
         <div className="reveal-card">
-          <div className="overflow-hidden">
+          <div
+            className="overflow-hidden touch-pan-y"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
             <div
               className="flex transition-transform duration-500 ease-out"
               style={{ transform: `translateX(-${activeSlide * 100}%)` }}
             >
               {slides.map((slide) => (
                 <div key={slide.id} className="w-full shrink-0">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-center">
                     {/* Kolom Kiri: Logo */}
                     <div className="lg:col-span-5 flex flex-col items-center justify-center">
                       <div className="relative flex items-center justify-center p-6 sm:p-8">
@@ -155,7 +173,7 @@ export default function AboutVisionSection({ beranda }) {
                           aria-hidden="true"
                           className="absolute -bottom-2 -right-2 w-36 h-36 rounded-full bg-[#F5A623]/15 blur-2xl pointer-events-none"
                         />
-                        <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl bg-[#0E2B1E]/60 backdrop-blur-md border border-[#1E4D37] hover:border-[#F5A623]/50 p-7 sm:p-8 flex items-center justify-center shadow-2xl shadow-black/35 transition-all duration-500 hover:-translate-y-1">
+                        <div className="relative w-44 h-44 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl bg-[#0E2B1E]/60 backdrop-blur-md border border-[#1E4D37] hover:border-[#F5A623]/50 p-6 sm:p-8 flex items-center justify-center shadow-2xl shadow-black/35 transition-all duration-500 hover:-translate-y-1">
                           <img
                             src={slide.logoUrl}
                             alt={slide.logoAlt}
@@ -202,12 +220,12 @@ export default function AboutVisionSection({ beranda }) {
           </div>
 
           {/* Kontrol Tombol Slide (Panah + Tab Switcher) */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex flex-nowrap items-center justify-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={handlePrevSlide}
               aria-label="Slide sebelumnya"
-              className="w-10 h-10 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -220,7 +238,7 @@ export default function AboutVisionSection({ beranda }) {
                     key={slide.id}
                     type="button"
                     onClick={() => setActiveSlide(idx)}
-                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 ${
+                    className={`px-3 sm:px-4 py-2 rounded-full whitespace-nowrap text-xs sm:text-sm font-bold transition-all duration-200 ${
                       isActive
                         ? 'bg-[#F5A623] text-[#061A11] shadow-md shadow-[#F5A623]/25'
                         : 'text-[#D1FAE5]/80 hover:text-white'
@@ -236,7 +254,7 @@ export default function AboutVisionSection({ beranda }) {
               type="button"
               onClick={handleNextSlide}
               aria-label="Slide berikutnya"
-              className="w-10 h-10 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-[#D1FAE5] hover:text-[#F5A623] flex items-center justify-center transition-all"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -244,25 +262,25 @@ export default function AboutVisionSection({ beranda }) {
         </div>
 
         {/* Grid 4 Pilar Ringkas */}
-        <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {pillars.map((pillar, idx) => {
             const Icon = pillar.icon;
             return (
               <div
                 key={pillar.title}
                 style={{ transitionDelay: `${idx * 90}ms` }}
-                className="reveal-card group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-4"
+                className="reveal-card group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-4 sm:p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-3 sm:gap-4"
               >
                 <div
-                  className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${pillar.accent}`}
+                  className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${pillar.accent}`}
                 >
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-display text-lg font-bold text-white group-hover:text-[#F5A623] transition-colors">
+                  <h3 className="font-display text-[15px] sm:text-lg font-bold text-white leading-snug group-hover:text-[#F5A623] transition-colors">
                     {pillar.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#CBD5E1] leading-relaxed">
+                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                     {pillar.description}
                   </p>
                 </div>
@@ -272,15 +290,15 @@ export default function AboutVisionSection({ beranda }) {
         </div>
 
         {/* Blok Misi & Visi (Split Card Terpadu) */}
-        <div className="reveal-card mt-14 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-[#1E4D37] shadow-2xl shadow-black/35">
+        <div className="reveal-card mt-10 sm:mt-14 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-[#1E4D37] shadow-2xl shadow-black/35">
           {/* Kolom Kiri: Misi (#145335) */}
-          <div className="bg-[#145335] p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
+          <div className="bg-[#145335] p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-2 text-[#F5A623] text-xs font-bold uppercase tracking-[0.16em]">
                 <Target className="w-4 h-4" />
                 <span>Misi Lembaga</span>
               </div>
-              <h3 className="mt-3 font-display text-2xl font-extrabold text-white">
+              <h3 className="mt-3 font-display text-xl sm:text-2xl font-extrabold text-white">
                 Pilar Pengabdian Parlemen
               </h3>
 
@@ -299,7 +317,7 @@ export default function AboutVisionSection({ beranda }) {
           </div>
 
           {/* Kolom Kanan: Visi (#F5A623) — font disamakan dengan panel Misi di sampingnya */}
-          <div className="bg-[#F5A623] p-8 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+          <div className="bg-[#F5A623] p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
             <div
               aria-hidden="true"
               className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-[#061A11]/10 pointer-events-none"
@@ -310,7 +328,7 @@ export default function AboutVisionSection({ beranda }) {
                 <span>Visi Utama</span>
               </div>
 
-              <h3 className="mt-4 font-display text-2xl font-extrabold text-[#061A11]">
+              <h3 className="mt-4 font-display text-xl sm:text-2xl font-extrabold text-[#061A11]">
                 Arah Strategis MPM KM UNAND
               </h3>
 
@@ -319,7 +337,7 @@ export default function AboutVisionSection({ beranda }) {
               </blockquote>
             </div>
 
-            <div className="relative z-10 mt-8 pt-5 border-t border-[#061A11]/20 flex items-center justify-between text-xs font-bold text-[#061A11]/80">
+            <div className="relative z-10 mt-8 pt-5 border-t border-[#061A11]/20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-bold text-[#061A11]/80">
               <span>Konstitusi KM Universitas Andalas</span>
               <span>{periodeAktif}</span>
             </div>

@@ -116,7 +116,7 @@ function AspirasiDetailModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 login-card-in"
+        className="w-full sm:max-w-2xl max-h-[92vh] max-h-[92dvh] pb-safe sm:pb-0 flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 login-card-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Modal */}

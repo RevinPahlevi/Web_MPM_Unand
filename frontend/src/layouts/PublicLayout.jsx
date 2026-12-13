@@ -11,10 +11,10 @@ export default function PublicLayout() {
   const activeBeranda = beranda || MOCK_BERANDA;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#071A12] text-white overflow-x-clip">
+    <div className="min-h-screen min-h-[100dvh] flex flex-col bg-[#071A12] text-white overflow-x-clip">
       <Navbar periodeAktif={activeBeranda.periode_aktif} />
 
-      <main className="flex-1 w-full bg-[#071A12] text-white">
+      <main className="flex-1 w-full pt-safe bg-[#071A12] text-white">
         <div key={location.pathname} className="route-page-enter">
           <Outlet />
         </div>

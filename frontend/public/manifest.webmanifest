@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "MPM KM Universitas Andalas",
+  "short_name": "MPM UNAND",
+  "description": "Website resmi Majelis Permusyawaratan Mahasiswa Keluarga Mahasiswa Universitas Andalas — undang-undang, berita, kepengurusan, dan aspirasi mahasiswa.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071A12",
+  "theme_color": "#071A12",
+  "categories": ["education", "news", "government"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sampaikan Aspirasi", "short_name": "Aspirasi", "url": "/aspirasi", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Berita Terbaru", "short_name": "Berita", "url": "/berita", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Undang-Undang", "short_name": "UU", "url": "/undang-undang", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -24,7 +24,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
   const ordered = arrangePodium(pimpinan);
 
   return (
-    <section className="relative w-full bg-gradient-to-b from-[#0E3A26] to-[#0B2419] py-20 lg:py-24 overflow-hidden border-y border-[#1E4D37]/60">
+    <section className="relative w-full bg-gradient-to-b from-[#0E3A26] to-[#0B2419] py-14 sm:py-20 lg:py-24 overflow-hidden border-y border-[#1E4D37]/60">
       <Sparkles
         aria-hidden="true"
         className="absolute top-16 right-12 w-8 h-8 text-[#F5A623] opacity-20 pointer-events-none"
@@ -41,7 +41,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
         </div>
 
         {/* Podium 3 Kolom Sejajar Sama Tinggi (Ketua Umum di tengah desktop, paling atas di mobile) */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch max-w-5xl mx-auto">
+        <div className="mt-10 sm:mt-14 grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6 lg:gap-8 items-stretch max-w-5xl mx-auto">
           {ordered.map((person, index) => {
             const isKetuaUmum = isKetua(person.jabatan);
             const photoUrl = resolveMediaUrl(person.foto_url);
@@ -52,7 +52,7 @@ export default function LeadershipSection({ pimpinan = [] }) {
                 style={{ transitionDelay: `${index * 110}ms` }}
                 className={`reveal-card group relative h-full rounded-2xl overflow-hidden bg-[#0E2B1E] transition-all duration-300 flex flex-col ${
                   isKetuaUmum
-                    ? 'order-first md:order-none border-2 border-[#F5A623]/75 shadow-[0_0_45px_-10px_rgba(245,166,35,0.32)] hover:-translate-y-1.5 hover:border-[#F5A623]'
+                    ? 'col-span-2 md:col-span-1 w-full max-w-sm md:max-w-none mx-auto order-first md:order-none border-2 border-[#F5A623]/75 shadow-[0_0_45px_-10px_rgba(245,166,35,0.32)] hover:-translate-y-1.5 hover:border-[#F5A623]'
                     : 'border border-[#1E4D37] hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/35'
                 }`}
               >
@@ -68,13 +68,13 @@ export default function LeadershipSection({ pimpinan = [] }) {
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-[#D1FAE5]/40 p-6">
                       <div
-                        className={`w-24 h-24 rounded-full flex items-center justify-center border ${
+                        className={`w-16 h-16 sm:w-24 sm:h-24 rounded-full flex items-center justify-center border ${
                           isKetuaUmum
                             ? 'bg-[#F5A623]/15 border-[#F5A623]/40 text-[#F5A623]'
                             : 'bg-emerald-500/15 border-emerald-400/30 text-[#34D399]'
                         }`}
                       >
-                        <User className="w-11 h-11" />
+                        <User className="w-8 h-8 sm:w-11 sm:h-11" />
                       </div>
                     </div>
                   )}
@@ -87,26 +87,26 @@ export default function LeadershipSection({ pimpinan = [] }) {
                 </div>
 
                 {/* Informasi Pengurus */}
-                <div className="p-6 pt-3 flex-1 flex flex-col justify-between">
+                <div className="p-4 sm:p-6 pt-2 sm:pt-3 flex-1 flex flex-col justify-between">
                   <div>
-                    <h3 className="font-display text-lg sm:text-xl font-extrabold text-white leading-snug">
+                    <h3 className="font-display text-[15px] sm:text-xl font-extrabold text-white leading-snug break-words">
                       {person.nama_lengkap}
                     </h3>
                     <p
-                      className={`mt-1 text-xs font-bold uppercase tracking-wider ${
+                      className={`mt-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider ${
                         isKetuaUmum ? 'text-[#F5A623]' : 'text-[#34D399]'
                       }`}
                     >
                       {person.jabatan}
                     </p>
-                    <p className="mt-2 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                    <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-sm text-[#CBD5E1] leading-relaxed">
                       {person.divisi_komisi}
                     </p>
                   </div>
 
                   {/* Garis Aksen Bawah */}
                   <div
-                    className={`mt-5 h-[3px] rounded-full transition-all duration-300 ${
+                    className={`mt-3 sm:mt-5 h-[3px] rounded-full transition-all duration-300 ${
                       isKetuaUmum
                         ? 'w-16 bg-[#F5A623]'
                         : 'w-10 bg-emerald-400/50 group-hover:w-16 group-hover:bg-[#F5A623]'
@@ -119,10 +119,10 @@ export default function LeadershipSection({ pimpinan = [] }) {
         </div>
 
         {/* Tombol Bawah Terpusat */}
-        <div className="reveal-card mt-12 text-center">
+        <div className="reveal-card mt-10 sm:mt-12 text-center">
           <Link
             to="/kepengurusan"
-            className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-white hover:text-[#F5A623] text-sm font-bold shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0E2B1E] hover:bg-[#145335] border border-[#1E4D37] hover:border-[#F5A623]/60 text-white hover:text-[#F5A623] text-sm font-bold shadow-lg shadow-black/20 transition-all duration-200 hover:-translate-y-0.5"
           >
             <span>Lihat Struktur Kepengurusan Lengkap</span>
             <ArrowRight className="w-4 h-4" />

@@ -10,8 +10,94 @@
     background-color: #ffffff;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    overscroll-behavior: none;
+    overscroll-behavior-y: none;
+    min-height: 100dvh;
+  }
+
+  img,
+  video,
+  iframe {
+    max-width: 100%;
+  }
+
+  /* Cegah iOS auto-zoom saat fokus ke input (font < 16px memicu zoom) */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Mode aplikasi terpasang (PWA standalone): rasa native */
+  @media (display-mode: standalone) {
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    p,
+    h1,
+    h2,
+    h3,
+    h4,
+    li,
+    td,
+    th,
+    article,
+    blockquote,
+    input,
+    textarea,
+    [contenteditable] {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+}
+
+@layer utilities {
+  /* Safe-area (notch / home indicator) untuk HP & mode PWA */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .bottom-safe-6 {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-safe-4 {
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Ruang bawah footer agar tidak tertutup tombol melayang & home indicator */
+  .pb-safe-extra {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .pb-safe-extra {
+      padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -82,6 +168,10 @@
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.35s ease,
     border-color 0.3s ease;
+}
+
+.interactive-card:active {
+  transform: scale(0.985);
 }
 
 .interactive-card:hover {
@@ -253,4 +343,29 @@
 .arunika-marquee-stroke {
   color: transparent;
   -webkit-text-stroke: 1.25px rgba(245, 166, 35, 0.48);
+}
+
+/* Perangkat sentuh: matikan efek hover "melompat" yang bisa tersangkut setelah tap */
+@media (hover: none) {
+  .interactive-card:hover,
+  .admin-card-smooth:hover {
+    transform: none;
+  }
+}
+
+/* Hormati preferensi kurangi animasi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-card {
+    opacity: 1;
+    transform: none;
+  }
 }

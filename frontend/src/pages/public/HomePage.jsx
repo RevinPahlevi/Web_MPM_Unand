@@ -150,7 +150,7 @@ export default function HomePage() {
         <Link
           to="/aspirasi"
           aria-label="Sampaikan Aspirasimu"
-          className="fixed bottom-6 right-6 z-40 group inline-flex items-center p-3.5 rounded-full bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] shadow-xl shadow-[#F5A623]/30 border border-[#FFB400]/50 hover:shadow-2xl hover:shadow-[#F5A623]/40 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 ease-out"
+          className="fixed bottom-safe-4 right-4 sm:bottom-safe-6 sm:right-6 z-40 group inline-flex items-center p-3.5 rounded-full bg-[#F5A623] hover:bg-[#FFB400] text-[#061A11] shadow-xl shadow-[#F5A623]/30 border border-[#FFB400]/50 hover:shadow-2xl hover:shadow-[#F5A623]/40 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 ease-out"
         >
           <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#061A11]/25" />
