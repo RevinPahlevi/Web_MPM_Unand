@@ -34,12 +34,7 @@ export default function InstagramSection({ beranda }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Kolom Kiri: Ajakan & Tombol CTA Emas */}
           <div className="lg:col-span-5 flex flex-col items-start reveal-card">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-[#34D399] text-xs font-semibold uppercase tracking-[0.14em]">
-              <InstagramIcon className="w-3.5 h-3.5 text-[#F5A623]" />
-              <span>Kanal Media Sosial Resmi</span>
-            </span>
-
-            <h2 className="mt-4 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#F5A623] leading-tight">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#F5A623] leading-tight">
               Terhubung Lebih Dekat di Instagram Resmi Kami
             </h2>
 

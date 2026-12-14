@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NotificationBanner from '../../components/common/NotificationBanner';
 import { useAuth } from '../../context/AuthContext';
+import { useBeranda } from '../../context/BerandaContext';
 import { getErrorMessage } from '../../services/api';
+import { resolveMediaUrl } from '../../utils/berandaParser';
 import bgUnand from '../public/bgunand.jpg';
 import logoArunika from '../public/arunikamandala.png';
 
@@ -53,8 +55,10 @@ function FloatingInput({
 
 export default function AdminLoginPage() {
   const { isAuthenticated, loading: authLoading, login } = useAuth();
+  const { beranda } = useBeranda();
   const navigate = useNavigate();
   const location = useLocation();
+  const loginLogoSrc = resolveMediaUrl(beranda?.logo_kabinet) || logoArunika;
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -154,8 +158,8 @@ export default function AdminLoginPage() {
               <div className="absolute inset-0 rounded-full bg-emerald-400/40 blur-xl" />
               <div className="relative w-[88px] h-[88px] rounded-full bg-white p-3 shadow-xl ring-4 ring-white/70 flex items-center justify-center">
                 <img
-                  src={logoArunika}
-                  alt="Logo Arunika Mandala MPM KM Universitas Andalas"
+                  src={loginLogoSrc}
+                  alt={`Logo ${beranda?.nama_kabinet || 'Parlemen'} MPM KM Universitas Andalas`}
                   className="w-full h-full object-contain"
                 />
               </div>

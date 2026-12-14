@@ -280,6 +280,21 @@ export default function UndangUndangPage() {
 
   const statusFilter = status === 'berlaku' ? false : status === 'dicabut' ? true : undefined;
 
+  // Hanya tampilkan fakultas yang sudah memiliki dokumen produk hukum
+  const fakultasBerisi = useMemo(
+    () =>
+      fakultasList.filter((f) => hitung({ lingkup: f.id, dicabut: false }) > 0),
+    [fakultasList, hitung]
+  );
+
+  const fakultasDropdown = useMemo(
+    () =>
+      fakultasList.filter(
+        (f) => hitung({ lingkup: f.id }) > 0 || f.id === lingkupId
+      ),
+    [fakultasList, hitung, lingkupId]
+  );
+
   return (
     <div className="bg-[#071A12] text-white min-h-[75vh]">
       {/* HEADER EDITORIAL */}
@@ -293,11 +308,7 @@ export default function UndangUndangPage() {
           className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#F5A623]/12 blur-3xl pointer-events-none"
         />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
-            Produk Legislasi KM UNAND
-          </span>
-          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
             Produk <span className="text-[#F5A623]">Hukum</span>
           </h1>
           <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
@@ -402,8 +413,8 @@ export default function UndangUndangPage() {
                 </section>
               )}
 
-              {/* Per fakultas */}
-              {fakultasList.length > 0 && (
+              {/* Per fakultas — hanya tampil jika ada dokumen yang sudah dimasukkan */}
+              {fakultasBerisi.length > 0 && (
                 <section>
                   <div className="mb-5">
                     <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
@@ -414,7 +425,7 @@ export default function UndangUndangPage() {
                     </h2>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {fakultasList.map((f) => {
+                    {fakultasBerisi.map((f) => {
                       const n = hitung({ lingkup: f.id, dicabut: false });
                       return (
                         <FolderLink
@@ -425,7 +436,6 @@ export default function UndangUndangPage() {
                           title={f.singkatan ? `${f.singkatan}` : f.nama}
                           subtitle={f.singkatan ? f.nama : ''}
                           count={n}
-                          muted={n === 0}
                         />
                       );
                     })}
@@ -501,13 +511,15 @@ export default function UndangUndangPage() {
                         {kmUnand.nama}
                       </option>
                     )}
-                    <optgroup label="Fakultas" className="bg-[#0B2419]">
-                      {fakultasList.map((f) => (
-                        <option key={f.id} value={f.id} className="bg-[#0B2419]">
-                          {f.singkatan ? `${f.singkatan} — ${f.nama}` : f.nama}
-                        </option>
-                      ))}
-                    </optgroup>
+                    {fakultasDropdown.length > 0 && (
+                      <optgroup label="Fakultas" className="bg-[#0B2419]">
+                        {fakultasDropdown.map((f) => (
+                          <option key={f.id} value={f.id} className="bg-[#0B2419]">
+                            {f.singkatan ? `${f.singkatan} — ${f.nama}` : f.nama}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </label>
                 <label>

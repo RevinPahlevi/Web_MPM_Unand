@@ -324,11 +324,7 @@ export default function AspirasiPage() {
           className="absolute -left-24 -bottom-24 w-72 h-72 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
         />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
-            Kanal Komunikasi Dua Arah
-          </span>
-          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
             Aspirasi &amp; <span className="text-[#F5A623]">Masukan</span>
           </h1>
           <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />
@@ -709,10 +705,6 @@ export default function AspirasiPage() {
         <section className="pt-10 border-t border-[#1E4D37] space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#34D399]">
-                <span className="w-2 h-2 rounded-full bg-[#F5A623]" />
-                Suara Mahasiswa Terpilih
-              </span>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 Aspirasi yang <span className="text-[#F5A623]">Telah Masuk</span>
               </h2>

@@ -247,11 +247,7 @@ export default function BeritaPage() {
           className="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"
         />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-36 sm:pb-16">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-[0.14em] bg-emerald-400/10 border border-emerald-400/25 text-[#34D399]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
-            Publikasi &amp; Warta Parlemen
-          </span>
-          <h1 className="mt-4 font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
             Berita &amp; <span className="text-[#F5A623]">Kegiatan</span>
           </h1>
           <div className="mt-4 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5A623] to-[#34D399]" />

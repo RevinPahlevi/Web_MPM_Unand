@@ -1,5 +1,4 @@
 export default function SectionHeading({
-  badge,
   titleWhite,
   titleGold,
   subtitle,
@@ -13,14 +12,7 @@ export default function SectionHeading({
         isCenter ? 'items-center text-center' : 'items-start text-left'
       }`}
     >
-      {badge && (
-        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-[#34D399] text-xs font-semibold uppercase tracking-[0.14em]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623]" />
-          {badge}
-        </span>
-      )}
-
-      <h2 className="mt-4 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+      <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
         {titleWhite}{' '}
         {titleGold && <span className="text-[#F5A623]">{titleGold}</span>}
       </h2>

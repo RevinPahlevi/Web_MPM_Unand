@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Lock, MessageSquareHeart } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 
 export default function AspirationBanner({ beranda }) {
   const judul =
@@ -24,12 +24,7 @@ export default function AspirationBanner({ beranda }) {
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F5A623]/15 border border-[#F5A623]/35 text-[#F5A623] text-xs font-bold uppercase tracking-[0.14em]">
-                <MessageSquareHeart className="w-3.5 h-3.5" />
-                <span>Kanal Resmi Suara Mahasiswa</span>
-              </div>
-
-              <h2 className="mt-4 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight">
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight">
                 {judul}
               </h2>
 

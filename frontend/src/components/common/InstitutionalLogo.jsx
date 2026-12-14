@@ -1,9 +1,15 @@
+import { useBeranda } from '../../context/BerandaContext';
 import logoArunika from '../../pages/public/arunikamandala.png';
+import { resolveMediaUrl } from '../../utils/berandaParser';
 
 export default function InstitutionalLogo({
   inverted = false,
   className = 'w-10 h-10',
 }) {
+  const { beranda } = useBeranda();
+  const logoSrc = resolveMediaUrl(beranda?.logo_kabinet) || logoArunika;
+  const logoAlt = `Logo ${beranda?.nama_kabinet || 'Parlemen'} MPM KM Universitas Andalas`;
+
   return (
     <div
       className={`${className} flex items-center justify-center shrink-0 ${
@@ -13,8 +19,8 @@ export default function InstitutionalLogo({
       }`}
     >
       <img
-        src={logoArunika}
-        alt="Logo Arunika Mandala MPM KM Universitas Andalas"
+        src={logoSrc}
+        alt={logoAlt}
         className="w-full h-full object-contain"
       />
     </div>

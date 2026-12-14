@@ -1713,10 +1713,10 @@ export default function KelolaBerandaPage() {
                   Slide 2 Tentang Kami
                 </span>
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  Logo Parlemen ({form.nama_kabinet || 'Arunika Mandala'})
+                  Logo Parlemen
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  PNG transparan disarankan • Maks. 5 MB
+                  Tampil di Slide 2, Navbar &amp; Login • Maks. 5 MB
                 </p>
               </div>
               {logoKabinetFile && (
@@ -1742,7 +1742,7 @@ export default function KelolaBerandaPage() {
                 />
               ) : (
                 <p className="text-xs text-center text-emerald-100/75 font-medium">
-                  Menggunakan Logo Arunika Mandala Default
+                  Menggunakan Logo Parlemen Default
                 </p>
               )}
             </div>
