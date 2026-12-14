@@ -23,8 +23,8 @@ function ChartNode({ unit, variant = 'branch', linkFor }) {
   );
 }
 
-const Line = ({ className = '' }) => (
-  <div aria-hidden="true" className={`bg-[#F5A623]/55 ${className}`} />
+const Line = ({ className = '', style }) => (
+  <div aria-hidden="true" className={`bg-[#F5A623]/55 ${className}`} style={style} />
 );
 
 function BaganCabang({ node, linkFor }) {
@@ -61,10 +61,28 @@ function BaganCabang({ node, linkFor }) {
   );
 }
 
+// Biro bersifat pendamping (staf), bukan bawahan langsung: garisnya ditarik dari samping kotak puncak.
+const isPendamping = (unit) => /^biro\b/i.test(unit.nama?.trim() || '');
+
+// Titik tengah kolom ke-i pada grid `cols` kolom dengan jarak antarkolom 1rem (md:gap-4).
+const colCenter = (i, cols) => `calc((100% - ${cols - 1}rem) / ${cols} * ${i + 0.5} + ${i}rem)`;
+
+// Setengah lebar kotak puncak pada desktop (sm:w-52 = 13rem).
+const ROOT_HALF = '6.5rem';
+
 /** @param {string} [latarUrl] foto latar dari admin (per periode); kosong = gambar bawaan */
 export default function BaganOrganisasi({ root, linkFor, latarUrl }) {
   const branches = root.children;
   const cols = Math.min(Math.max(branches.length, 1), 3);
+  const firstRow = branches.slice(0, cols).map((b, i) => ({ b, i, side: isPendamping(b) }));
+  const utama = firstRow.filter((x) => !x.side);
+  const samping = firstRow.filter((x) => x.side);
+  // Bentang garis horizontal utama: mencakup tengah (puncak) dan semua cabang utama
+  const centerIdx = (cols - 1) / 2;
+  const idxUtama = utama.map((x) => x.i);
+  const barFrom = Math.min(centerIdx, ...idxUtama);
+  const barTo = Math.max(centerIdx, ...idxUtama);
+  const pos = (i) => (Number.isInteger(i) ? colCenter(i, cols) : '50%');
   return (
     <div className="relative overflow-hidden rounded-3xl bg-[#0B2419] border border-[#1E4D37] p-5 sm:p-8 shadow-2xl shadow-black/40">
       {/* Foto bersama pengurus sebagai latar, ditutup lapisan hijau gelap agar bagan terbaca */}
@@ -85,8 +103,25 @@ export default function BaganOrganisasi({ root, linkFor, latarUrl }) {
           <span className="text-[#F5A623]">KM Universitas Andalas</span>
         </h2>
 
-        <div className="flex justify-center">
-          <div className="w-44 sm:w-52">
+        <div className="relative flex justify-center">
+          {/* Garis pendamping (Biro): keluar dari sisi kotak puncak, lalu turun ke kotaknya */}
+          {samping.map(({ b, i }) => {
+            const kanan = i >= centerIdx;
+            return (
+              <div key={b.id} aria-hidden="true" className="hidden md:block">
+                <Line
+                  className="absolute top-1/2 h-px"
+                  style={
+                    kanan
+                      ? { left: `calc(50% + ${ROOT_HALF})`, width: `calc(${pos(i)} - 50% - ${ROOT_HALF})` }
+                      : { left: pos(i), width: `calc(50% - ${ROOT_HALF} - ${pos(i)})` }
+                  }
+                />
+                <Line className="absolute top-1/2 bottom-0 w-px" style={{ left: pos(i) }} />
+              </div>
+            );
+          })}
+          <div className="relative w-44 sm:w-52">
             <ChartNode unit={root} variant="root" linkFor={linkFor} />
           </div>
         </div>
@@ -94,22 +129,24 @@ export default function BaganOrganisasi({ root, linkFor, latarUrl }) {
         {branches.length > 0 && (
           <>
             {/* Penghubung desktop */}
-            <div aria-hidden="true" className="hidden md:block">
-              <Line className="mx-auto h-6 w-px" />
-              {cols > 1 && (
-                <div
-                  className="h-px bg-[#F5A623]/55 mx-auto"
-                  style={{ width: `${(100 * (cols - 1)) / cols}%` }}
-                />
+            <div aria-hidden="true" className="hidden md:block relative h-12">
+              {utama.length > 0 && (
+                <>
+                  <Line className="absolute top-0 h-6 w-px" style={{ left: '50%' }} />
+                  {barTo > barFrom && (
+                    <Line
+                      className="absolute top-6 h-px"
+                      style={{ left: pos(barFrom), width: `calc(${pos(barTo)} - ${pos(barFrom)})` }}
+                    />
+                  )}
+                  {utama.map(({ b, i }) => (
+                    <Line key={b.id} className="absolute top-6 h-6 w-px" style={{ left: pos(i) }} />
+                  ))}
+                </>
               )}
-              <div
-                className="grid"
-                style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-              >
-                {branches.slice(0, cols).map((b) => (
-                  <Line key={b.id} className="mx-auto h-6 w-px" />
-                ))}
-              </div>
+              {samping.map(({ b, i }) => (
+                <Line key={b.id} className="absolute inset-y-0 w-px" style={{ left: pos(i) }} />
+              ))}
             </div>
             <Line className="md:hidden mx-auto h-5 w-px" />
 

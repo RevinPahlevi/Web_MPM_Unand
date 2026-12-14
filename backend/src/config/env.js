@@ -43,4 +43,13 @@ const env = {
   },
 };
 
+if (env.isProduction) {
+  const secret = process.env.JWT_SECRET || '';
+  if (secret.length < 32 || secret.startsWith('GANTI') || secret.startsWith('ganti_')) {
+    throw new Error(
+      'JWT_SECRET wajib diisi string acak minimal 32 karakter di backend/.env saat NODE_ENV=production.'
+    );
+  }
+}
+
 export default env;
