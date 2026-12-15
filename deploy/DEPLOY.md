@@ -113,6 +113,9 @@ cp deploy/nginx/mpmkmunand.my.id.conf /etc/nginx/sites-available/mpmkmunand.my.i
 ln -s /etc/nginx/sites-available/mpmkmunand.my.id /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 
+# Supaya file .mjs (worker viewer PDF) dikirim sebagai JavaScript
+cp deploy/nginx/mjs-mime.conf /etc/nginx/conf.d/mjs-mime.conf
+
 # Nginx (user www-data) perlu bisa membaca dist & uploads
 chmod o+x /var/www /var/www/Web_MPM_Unand /var/www/Web_MPM_Unand/backend
 
@@ -127,6 +130,8 @@ Buka `http://mpmkmunand.my.id` untuk mengecek.
 apt install -y certbot python3-certbot-nginx
 certbot --nginx -d mpmkmunand.my.id -d www.mpmkmunand.my.id --redirect
 ```
+
+> Setelah certbot jalan, config situs di `/etc/nginx/sites-available/` sudah berisi pengaturan HTTPS. **Jangan menimpanya lagi** dengan `cp` dari repo; ubah langsung file di server.
 
 Sertifikat diperpanjang otomatis. Setelah ini buka `https://mpmkmunand.my.id`, login admin, lalu **ganti password admin**.
 

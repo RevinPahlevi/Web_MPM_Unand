@@ -4,7 +4,7 @@
  * - Gambar upload (/uploads/images): stale-while-revalidate
  * - API (/api) & request non-GET: selalu langsung ke jaringan (tidak di-cache)
  */
-const VERSION = 'mpm-v1';
+const VERSION = 'mpm-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 const MEDIA_CACHE = `${VERSION}-media`;
