@@ -118,10 +118,7 @@ export default function InstagramSection({ beranda }) {
                         </>
                       )}
 
-                      <div className="relative z-10 flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-1 rounded-full bg-[#071A12]/75 border border-emerald-400/25 text-[#34D399] text-[10px] sm:text-[11px] font-bold">
-                          {post.tag}
-                        </span>
+                      <div className="relative z-10 flex items-center justify-end">
                         <InstagramIcon className="w-4 h-4 text-[#F5A623]/90 group-hover:scale-110 transition-transform shrink-0" />
                       </div>
 

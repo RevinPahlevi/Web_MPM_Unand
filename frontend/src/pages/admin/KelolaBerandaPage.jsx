@@ -1488,21 +1488,6 @@ export default function KelolaBerandaPage() {
 
                       <div>
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                          Tag / Kategori
-                        </label>
-                        <input
-                          type="text"
-                          value={card.tag || ''}
-                          onChange={(e) =>
-                            handleIgHighlightChange(idx, 'tag', e.target.value)
-                          }
-                          placeholder="Sidang Paripurna"
-                          className={compactInputClass}
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
                           Caption Singkat
                         </label>
                         <textarea
