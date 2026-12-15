@@ -1,4 +1,4 @@
-# Panduan Deploy: mpmkmunand.com
+# Panduan Deploy: mpmkmunand.my.id
 
 Susunan: **1 VPS Ubuntu 22.04/24.04** yang berisi Nginx (frontend + reverse proxy), Node.js + PM2 (backend), dan PostgreSQL.
 Spesifikasi minimal: 1 vCPU, 1–2 GB RAM, 25 GB disk.
@@ -13,14 +13,14 @@ Browser ──HTTPS──> Nginx ──┬── /            -> frontend/dist (
 
 ## 1. Beli domain & VPS, arahkan DNS
 
-Di panel DNS domain `mpmkmunand.com`, buat dua record:
+Di panel DNS domain `mpmkmunand.my.id`, buat dua record:
 
 | Tipe | Nama  | Nilai        |
 |------|-------|--------------|
 | A    | `@`   | IP VPS       |
 | A    | `www` | IP VPS       |
 
-Tunggu propagasi (biasanya beberapa menit sampai beberapa jam). Cek dengan `ping mpmkmunand.com`.
+Tunggu propagasi (biasanya beberapa menit sampai beberapa jam). Cek dengan `ping mpmkmunand.my.id`.
 
 ## 2. Siapkan server (sekali saja)
 
@@ -40,6 +40,17 @@ npm install -g pm2
 ufw allow OpenSSH
 ufw allow 'Nginx Full'
 ufw enable
+```
+
+**Kalau RAM VPS hanya 1 GB**, buat swap 2 GB supaya build frontend tidak gagal kehabisan memori:
+
+```bash
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+free -h      # baris "Swap" harus menunjukkan 2.0Gi
 ```
 
 ## 3. Buat database
@@ -98,8 +109,8 @@ curl http://127.0.0.1:5000/api/health    # harus merespons
 ## 7. Pasang Nginx
 
 ```bash
-cp deploy/nginx/mpmkmunand.com.conf /etc/nginx/sites-available/mpmkmunand.com
-ln -s /etc/nginx/sites-available/mpmkmunand.com /etc/nginx/sites-enabled/
+cp deploy/nginx/mpmkmunand.my.id.conf /etc/nginx/sites-available/mpmkmunand.my.id
+ln -s /etc/nginx/sites-available/mpmkmunand.my.id /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 
 # Nginx (user www-data) perlu bisa membaca dist & uploads
@@ -108,18 +119,18 @@ chmod o+x /var/www /var/www/Web_MPM_Unand /var/www/Web_MPM_Unand/backend
 nginx -t && systemctl reload nginx
 ```
 
-Buka `http://mpmkmunand.com` untuk mengecek.
+Buka `http://mpmkmunand.my.id` untuk mengecek.
 
 ## 8. HTTPS (wajib: cookie login hanya terkirim lewat HTTPS di production)
 
 ```bash
 apt install -y certbot python3-certbot-nginx
-certbot --nginx -d mpmkmunand.com -d www.mpmkmunand.com --redirect
+certbot --nginx -d mpmkmunand.my.id -d www.mpmkmunand.my.id --redirect
 ```
 
-Sertifikat diperpanjang otomatis. Setelah ini buka `https://mpmkmunand.com`, login admin, lalu **ganti password admin**.
+Sertifikat diperpanjang otomatis. Setelah ini buka `https://mpmkmunand.my.id`, login admin, lalu **ganti password admin**.
 
-> Catatan: `CORS_ORIGIN` di `.env` adalah `https://mpmkmunand.com`. Karena frontend dan API ada di domain yang sama, akses lewat `www.` tetap berjalan normal.
+> Catatan: `CORS_ORIGIN` di `.env` adalah `https://mpmkmunand.my.id`. Karena frontend dan API ada di domain yang sama, akses lewat `www.` tetap berjalan normal.
 
 ## 9. Pindahkan konten dari laptop (opsional)
 
