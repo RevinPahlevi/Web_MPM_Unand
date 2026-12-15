@@ -69,6 +69,10 @@ const BERANDA_IMAGE_FIELDS = [
   { name: 'gambar_utama', maxCount: 1 },
   { name: 'logo_mpm', maxCount: 1 },
   { name: 'logo_kabinet', maxCount: 1 },
+  { name: 'ig_photo_0', maxCount: 1 },
+  { name: 'ig_photo_1', maxCount: 1 },
+  { name: 'ig_photo_2', maxCount: 1 },
+  { name: 'ig_photo_3', maxCount: 1 },
 ];
 
 router.get('/beranda', getAdminBeranda);

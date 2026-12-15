@@ -1,5 +1,5 @@
 import { useBeranda } from '../../context/BerandaContext';
-import logoArunika from '../../pages/public/arunikamandala.png';
+import logoArunika from '../../pages/public/arunikamandala.webp';
 import { resolveMediaUrl } from '../../utils/berandaParser';
 
 export default function InstitutionalLogo({
@@ -21,6 +21,9 @@ export default function InstitutionalLogo({
       <img
         src={logoSrc}
         alt={logoAlt}
+        width={40}
+        height={40}
+        decoding="async"
         className="w-full h-full object-contain"
       />
     </div>

@@ -67,8 +67,8 @@ const DEFAULT_IG_HIGHLIGHTS = MOCK_INSTAGRAM_HIGHLIGHTS.map((item, idx) => ({
 }));
 
 const DEFAULT_DESKRIPSI_KABINET = [
-  'Parlemen Arunika Mandala hadir sebagai simbol cahaya fajar yang membawa semangat pembaruan, transparansi, dan kolaborasi aktif dalam mengawal aspirasi Keluarga Mahasiswa Universitas Andalas.',
-  'Berlandaskan integritas dan musyawarah mufakat, Parlemen Arunika Mandala berkomitmen memperkuat fungsi legislasi, pengawasan konstruktif, serta menjembatani suara mahasiswa dari seluruh fakultas menuju tata kelola kampus yang inklusif dan progresif.',
+  'Parlemen aktif MPM KM Universitas Andalas hadir membawa semangat pembaruan, transparansi, dan kolaborasi dalam mengawal aspirasi Keluarga Mahasiswa Universitas Andalas.',
+  'Berlandaskan integritas dan musyawarah mufakat, parlemen berkomitmen memperkuat fungsi legislasi, pengawasan konstruktif, serta menjembatani suara mahasiswa dari seluruh fakultas menuju tata kelola kampus yang inklusif dan progresif.',
 ].join('\n\n');
 
 const EMPTY_FORM = {
@@ -78,8 +78,8 @@ const EMPTY_FORM = {
   misi: '',
   kontak: '',
   periode_aktif: 'Periode 2025/2026',
-  teks_marquee: 'PARLEMEN ARUNIKA MANDALA',
-  nama_kabinet: 'Arunika Mandala',
+  teks_marquee: '',
+  nama_kabinet: '',
   deskripsi_kabinet: DEFAULT_DESKRIPSI_KABINET,
   instagram_handle: '@mpmkmunand',
   instagram_url: 'https://www.instagram.com/mpmkmunand',
@@ -142,6 +142,7 @@ export default function KelolaBerandaPage() {
   const heroFileInputRef = useRef(null);
   const logoMpmFileInputRef = useRef(null);
   const logoKabinetFileInputRef = useRef(null);
+  const igFileInputRefs = useRef([null, null, null, null]);
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [pilarList, setPilarList] = useState(DEFAULT_PILAR_UTAMA);
@@ -172,9 +173,11 @@ export default function KelolaBerandaPage() {
   const [logoKabinetFile, setLogoKabinetFile] = useState(null);
   const [logoKabinetPreviewUrl, setLogoKabinetPreviewUrl] = useState('');
 
-  // Status ambil preview per kartu Instagram
+  // Status ambil preview & unggah foto manual per kartu Instagram
   const [igFetchLoading, setIgFetchLoading] = useState([false, false, false, false]);
   const [igFetchNotice, setIgFetchNotice] = useState(['', '', '', '']);
+  const [igPhotoFiles, setIgPhotoFiles] = useState([null, null, null, null]);
+  const [igPhotoPreviews, setIgPhotoPreviews] = useState(['', '', '', '']);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -185,15 +188,23 @@ export default function KelolaBerandaPage() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
     if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
+    igPhotoPreviews.forEach((url) => {
+      if (url) URL.revokeObjectURL(url);
+    });
     setSelectedFile(null);
     setPreviewUrl('');
     setLogoMpmFile(null);
     setLogoMpmPreviewUrl('');
     setLogoKabinetFile(null);
     setLogoKabinetPreviewUrl('');
+    setIgPhotoFiles([null, null, null, null]);
+    setIgPhotoPreviews(['', '', '', '']);
     if (heroFileInputRef.current) heroFileInputRef.current.value = '';
     if (logoMpmFileInputRef.current) logoMpmFileInputRef.current.value = '';
     if (logoKabinetFileInputRef.current) logoKabinetFileInputRef.current.value = '';
+    igFileInputRefs.current.forEach((input) => {
+      if (input) input.value = '';
+    });
   };
 
   const syncFromResponse = (data) => {
@@ -204,8 +215,8 @@ export default function KelolaBerandaPage() {
       misi: data.misi || '',
       kontak: data.kontak || '',
       periode_aktif: data.periode_aktif || 'Periode 2025/2026',
-      teks_marquee: data.teks_marquee || 'PARLEMEN ARUNIKA MANDALA',
-      nama_kabinet: data.nama_kabinet || 'Arunika Mandala',
+      teks_marquee: data.teks_marquee || '',
+      nama_kabinet: data.nama_kabinet || '',
       deskripsi_kabinet: data.deskripsi_kabinet || DEFAULT_DESKRIPSI_KABINET,
       instagram_handle: data.instagram_handle || '@mpmkmunand',
       instagram_url:
@@ -220,11 +231,12 @@ export default function KelolaBerandaPage() {
       tiktok_url: data.tiktok_url || 'https://www.tiktok.com',
     };
 
-    const syncedPilar = normalizeFixedArray(
-      data.pilar_utama,
-      DEFAULT_PILAR_UTAMA,
-      4
-    );
+    const syncedPilar = Array.isArray(data.pilar_utama)
+      ? data.pilar_utama.map((item) => ({
+          title: item?.title || '',
+          description: item?.description || '',
+        }))
+      : DEFAULT_PILAR_UTAMA;
     const syncedProker =
       Array.isArray(data.proker_unggulan) && data.proker_unggulan.length > 0
         ? data.proker_unggulan
@@ -283,15 +295,19 @@ export default function KelolaBerandaPage() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       if (logoMpmPreviewUrl) URL.revokeObjectURL(logoMpmPreviewUrl);
       if (logoKabinetPreviewUrl) URL.revokeObjectURL(logoKabinetPreviewUrl);
+      igPhotoPreviews.forEach((url) => {
+        if (url) URL.revokeObjectURL(url);
+      });
     };
-  }, [previewUrl, logoMpmPreviewUrl, logoKabinetPreviewUrl]);
+  }, [previewUrl, logoMpmPreviewUrl, logoKabinetPreviewUrl, igPhotoPreviews]);
 
   const hasPendingFiles = useMemo(
     () =>
       Boolean(selectedFile) ||
       Boolean(logoMpmFile) ||
-      Boolean(logoKabinetFile),
-    [selectedFile, logoMpmFile, logoKabinetFile]
+      Boolean(logoKabinetFile) ||
+      igPhotoFiles.some(Boolean),
+    [selectedFile, logoMpmFile, logoKabinetFile, igPhotoFiles]
   );
 
   const isDirty = useMemo(() => {
@@ -323,13 +339,21 @@ export default function KelolaBerandaPage() {
     }
   };
 
-  // --- Pilar Utama ---
+  // --- Pilar Utama (Tanpa Batas) ---
   const handlePilarChange = (index, field, value) => {
     setPilarList((prev) =>
       prev.map((item, idx) =>
         idx === index ? { ...item, [field]: value } : item
       )
     );
+  };
+
+  const handleAddPilar = () => {
+    setPilarList((prev) => [...prev, { title: '', description: '' }]);
+  };
+
+  const handleRemovePilar = (index) => {
+    setPilarList((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   // --- Program Kerja Unggulan (Tanpa Batas) ---
@@ -381,6 +405,70 @@ export default function KelolaBerandaPage() {
         return next;
       });
     }
+  };
+
+  const handleIgPhotoFileChange = (index, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const errMsg = validateImageFile(file);
+    if (errMsg) {
+      setIgFetchNotice((prev) => {
+        const next = [...prev];
+        next[index] = errMsg;
+        return next;
+      });
+      if (igFileInputRefs.current[index]) {
+        igFileInputRefs.current[index].value = '';
+      }
+      return;
+    }
+
+    setIgPhotoPreviews((prev) => {
+      const next = [...prev];
+      if (next[index]) URL.revokeObjectURL(next[index]);
+      next[index] = URL.createObjectURL(file);
+      return next;
+    });
+    setIgPhotoFiles((prev) => {
+      const next = [...prev];
+      next[index] = file;
+      return next;
+    });
+    setIgFetchNotice((prev) => {
+      const next = [...prev];
+      next[index] = 'Foto siap disimpan saat Anda klik Simpan Perubahan.';
+      return next;
+    });
+  };
+
+  const handleCancelIgPhotoFile = (index) => {
+    setIgPhotoPreviews((prev) => {
+      const next = [...prev];
+      if (next[index]) URL.revokeObjectURL(next[index]);
+      next[index] = '';
+      return next;
+    });
+    setIgPhotoFiles((prev) => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    if (igFileInputRefs.current[index]) {
+      igFileInputRefs.current[index].value = '';
+    }
+    setIgFetchNotice((prev) => {
+      const next = [...prev];
+      next[index] = '';
+      return next;
+    });
+  };
+
+  const handleClearIgPhoto = (index) => {
+    handleCancelIgPhotoFile(index);
+    setIgHighlights((prev) =>
+      prev.map((item, idx) => (idx === index ? { ...item, foto_url: '' } : item))
+    );
   };
 
   const handleFetchInstagramPreview = async (index) => {
@@ -591,6 +679,13 @@ export default function KelolaBerandaPage() {
 
     setSaving(true);
     try {
+      const cleanedPilar = pilarList
+        .map((item) => ({
+          title: String(item.title || '').trim(),
+          description: String(item.description || '').trim(),
+        }))
+        .filter((item) => item.title || item.description);
+
       const cleanedProker = prokerList
         .filter((item) => item.judul.trim() || item.deskripsi.trim())
         .map((item, idx) => ({
@@ -600,12 +695,13 @@ export default function KelolaBerandaPage() {
 
       const response = await updateAdminBeranda({
         ...form,
-        pilar_utama: pilarList,
+        pilar_utama: cleanedPilar,
         proker_unggulan: cleanedProker,
         instagram_highlights: igHighlights,
         gambarFile: selectedFile,
         logoMpmFile,
         logoKabinetFile,
+        igPhotoFiles,
       });
 
       const updated = response?.data;
@@ -706,7 +802,7 @@ export default function KelolaBerandaPage() {
             </h2>
             <p className="text-sm text-slate-500 leading-relaxed">
               Kelola Hero, teks berjalan, slide Mengenal MPM &amp; Parlemen,
-              4 pilar, Visi-Misi, Program Kerja Unggulan tanpa batas, postingan
+              pilar utama lembaga, Visi-Misi, Program Kerja Unggulan tanpa batas, postingan
               Instagram via link, banner aspirasi, serta kontak &amp; media
               sosial (Instagram, YouTube, TikTok).
             </p>
@@ -809,7 +905,7 @@ export default function KelolaBerandaPage() {
                   maxLength={255}
                   value={form.judul}
                   onChange={handleFieldChange}
-                  placeholder="Parlemen Arunika Mandala Mengawal Aspirasi Mahasiswa Andalas"
+                  placeholder="Parlemen Berintegritas Mengawal Aspirasi Mahasiswa Andalas"
                   className={inputBaseClass(Boolean(fieldErrors.judul))}
                 />
                 {fieldErrors.judul && (
@@ -835,7 +931,7 @@ export default function KelolaBerandaPage() {
                   maxLength={200}
                   value={form.teks_marquee}
                   onChange={handleFieldChange}
-                  placeholder="PARLEMEN ARUNIKA MANDALA"
+                  placeholder="PARLEMEN MPM KM UNAND"
                   className={inputBaseClass(false)}
                 />
               </div>
@@ -854,7 +950,7 @@ export default function KelolaBerandaPage() {
                   maxLength={120}
                   value={form.nama_kabinet}
                   onChange={handleFieldChange}
-                  placeholder="Arunika Mandala"
+                  placeholder="Nama Parlemen / Kabinet Periode Aktif"
                   className={inputBaseClass(false)}
                 />
               </div>
@@ -907,7 +1003,7 @@ export default function KelolaBerandaPage() {
                 rows={4}
                 value={form.deskripsi_kabinet}
                 onChange={handleFieldChange}
-                placeholder="Tuliskan makna, filosofi, dan semangat Parlemen Arunika Mandala..."
+                placeholder="Tuliskan makna, filosofi, dan semangat parlemen periode aktif..."
                 className={inputBaseClass(false)}
               />
               <p className="mt-1.5 text-[11px] text-slate-500">
@@ -917,60 +1013,106 @@ export default function KelolaBerandaPage() {
             </div>
           </section>
 
-          {/* BAGIAN 02: 4 PILAR UTAMA */}
+          {/* BAGIAN 02: PILAR UTAMA LEMBAGA (TANPA BATAS MAKSIMAL) */}
           <section className="admin-card-smooth bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-[0_6px_24px_-12px_rgba(0,53,39,0.07)] space-y-5">
-            <SectionHeader
-              iconNode={<Layers className="w-5 h-5" />}
-              badge="Bagian 02"
-              title="4 Pilar Utama Lembaga"
-              subtitle="4 kartu fungsi utama MPM KM UNAND yang tampil tepat di bawah seksi Mengenal MPM KM UNAND."
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {pilarList.map((pilar, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-primary text-white text-[11px] font-bold flex items-center justify-center">
-                      0{idx + 1}
-                    </span>
-                    <span className="text-xs font-bold text-slate-700">
-                      Pilar #{idx + 1}
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                      Judul Pilar
-                    </label>
-                    <input
-                      type="text"
-                      value={pilar.title || ''}
-                      onChange={(e) =>
-                        handlePilarChange(idx, 'title', e.target.value)
-                      }
-                      placeholder="Contoh: Legislasi"
-                      className={compactInputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                      Deskripsi Singkat
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={pilar.description || ''}
-                      onChange={(e) =>
-                        handlePilarChange(idx, 'description', e.target.value)
-                      }
-                      placeholder="Deskripsi singkat fungsi pilar..."
-                      className={compactInputClass}
-                    />
-                  </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 text-primary flex items-center justify-center shrink-0">
+                  <Layers className="w-5 h-5" />
                 </div>
-              ))}
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                    Bagian 02
+                  </span>
+                  <h3 className="font-display text-base font-bold text-slate-900">
+                    Pilar Utama Lembaga ({pilarList.length} Pilar)
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Kartu fungsi utama MPM KM UNAND yang tampil tepat di bawah
+                    seksi Mengenal MPM KM UNAND. Dapat ditambah atau dihapus
+                    sesuai kebutuhan.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAddPilar}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-secondary text-white text-xs font-bold shadow-sm transition-all shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Tambah Pilar</span>
+              </button>
             </div>
+
+            {pilarList.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {pilarList.map((pilar, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-primary text-white text-[11px] font-bold flex items-center justify-center">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-xs font-bold text-slate-700">
+                          Pilar #{idx + 1}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePilar(idx)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Judul Pilar
+                      </label>
+                      <input
+                        type="text"
+                        value={pilar.title || ''}
+                        onChange={(e) =>
+                          handlePilarChange(idx, 'title', e.target.value)
+                        }
+                        placeholder="Contoh: Legislasi"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Deskripsi Singkat
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={pilar.description || ''}
+                        onChange={(e) =>
+                          handlePilarChange(idx, 'description', e.target.value)
+                        }
+                        placeholder="Deskripsi singkat fungsi pilar..."
+                        className={compactInputClass}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-600">
+                  Belum ada pilar utama yang ditambahkan.
+                </p>
+                <p className="text-xs text-slate-500">
+                  Klik tombol &ldquo;Tambah Pilar&rdquo; di atas untuk
+                  menambahkan kartu pilar utama lembaga.
+                </p>
+              </div>
+            )}
           </section>
 
           {/* BAGIAN 03: VISI & MISI (SPLIT CARD) */}
@@ -1089,35 +1231,19 @@ export default function KelolaBerandaPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                        Judul Program Kerja
-                      </label>
-                      <input
-                        type="text"
-                        value={item.judul || ''}
-                        onChange={(e) =>
-                          handleProkerChange(idx, 'judul', e.target.value)
-                        }
-                        placeholder="Contoh: Sidang Umum KM UNAND"
-                        className={compactInputClass}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-                        Tag Komisi / Penyelenggara
-                      </label>
-                      <input
-                        type="text"
-                        value={item.komisi || ''}
-                        onChange={(e) =>
-                          handleProkerChange(idx, 'komisi', e.target.value)
-                        }
-                        placeholder="Contoh: Komisi I — Legislasi & Hukum"
-                        className={compactInputClass}
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                      Judul Program Kerja
+                    </label>
+                    <input
+                      type="text"
+                      value={item.judul || ''}
+                      onChange={(e) =>
+                        handleProkerChange(idx, 'judul', e.target.value)
+                      }
+                      placeholder="Contoh: Sidang Umum KM UNAND"
+                      className={compactInputClass}
+                    />
                   </div>
 
                   <div>
@@ -1159,8 +1285,8 @@ export default function KelolaBerandaPage() {
             <SectionHeader
               iconNode={<InstagramIcon className="w-5 h-5" />}
               badge="Bagian 05"
-              title="Highlight Instagram Resmi (Ambil dari Link Postingan)"
-              subtitle="Masukkan link postingan Instagram untuk setiap kartu sorotan — foto & caption diambil otomatis dari link tersebut tanpa perlu unggah foto ulang."
+              title="Highlight Instagram Resmi"
+              subtitle="Masukkan link postingan Instagram (klik Ambil untuk mengambil otomatis) atau unggah foto & isi caption secara manual jika Instagram membatasi akses."
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1230,9 +1356,10 @@ export default function KelolaBerandaPage() {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {igHighlights.map((card, idx) => {
-                  const displayedPhoto = card.foto_url
-                    ? resolveMediaUrl(card.foto_url)
-                    : '';
+                  const localPreview = igPhotoPreviews[idx];
+                  const displayedPhoto =
+                    localPreview ||
+                    (card.foto_url ? resolveMediaUrl(card.foto_url) : '');
                   const isFetching = igFetchLoading[idx];
                   const notice = igFetchNotice[idx];
 
@@ -1245,10 +1372,16 @@ export default function KelolaBerandaPage() {
                         <span className="text-xs font-bold text-emerald-800">
                           Postingan #{idx + 1}
                         </span>
-                        {card.foto_url && (
-                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                            Foto Terambil
+                        {localPreview ? (
+                          <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                            Foto Baru Dipilih
                           </span>
+                        ) : (
+                          card.foto_url && (
+                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                              Foto Tersimpan
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -1263,9 +1396,51 @@ export default function KelolaBerandaPage() {
                           <div className="text-center p-3 text-slate-400">
                             <ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-70" />
                             <span className="text-[11px] font-medium block">
-                              Otomatis diambil dari link postingan
+                              Belum ada foto (ambil dari link atau unggah manual)
                             </span>
                           </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={(el) => {
+                            igFileInputRefs.current[idx] = el;
+                          }}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleIgPhotoFileChange(idx, e)}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => igFileInputRefs.current[idx]?.click()}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 text-[11px] font-bold transition-colors"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>
+                            {displayedPhoto ? 'Ganti Foto Manual' : 'Unggah Foto Manual'}
+                          </span>
+                        </button>
+                        {localPreview ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCancelIgPhotoFile(idx)}
+                            className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold transition-colors"
+                          >
+                            Batal
+                          </button>
+                        ) : (
+                          card.foto_url && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearIgPhoto(idx)}
+                              title="Hapus foto ini"
+                              className="inline-flex items-center justify-center p-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-rose-600 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )
                         )}
                       </div>
 

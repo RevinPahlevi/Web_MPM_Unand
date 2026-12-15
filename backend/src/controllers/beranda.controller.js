@@ -254,7 +254,7 @@ export async function previewInstagramPost(req, res, next) {
       status: 'ok',
       message: result.fetched
         ? 'Data postingan Instagram berhasil diambil.'
-        : 'Link valid, namun Instagram membatasi pengambilan otomatis. Anda tetap bisa menyimpan link ini dan mengisi caption secara manual.',
+        : 'Link valid, namun Instagram membatasi pengambilan otomatis. Silakan unggah foto dan isi caption secara manual.',
       data: {
         post_url: result.post_url,
         foto_url: result.foto_url,
@@ -318,7 +318,7 @@ export async function updateAdminBeranda(req, res, next) {
 
     const rawPilar = parseJsonArray(pilar_utama);
     if (rawPilar === null) {
-      errors.push('Format data 4 pilar utama tidak valid.');
+      errors.push('Format data pilar utama tidak valid.');
     }
 
     const rawIgHighlights = parseJsonArray(instagram_highlights);
@@ -393,18 +393,18 @@ export async function updateAdminBeranda(req, res, next) {
             .filter((item) => item.judul || item.deskripsi)
         : existing?.proker_unggulan || DEFAULT_PROKER_UNGGULAN;
 
-    // 5. 4 Pilar Utama
+    // 5. Pilar Utama (tanpa batas jumlah)
     const finalPilar =
       rawPilar !== undefined
-        ? rawPilar.slice(0, 4).map((item, idx) => ({
-            title: sanitizeString(
-              String(item?.title || DEFAULT_PILAR_UTAMA[idx]?.title || `Pilar ${idx + 1}`)
-            ),
-            description: sanitizeString(String(item?.description || '')),
-          }))
+        ? rawPilar
+            .map((item) => ({
+              title: sanitizeString(String(item?.title || '')),
+              description: sanitizeString(String(item?.description || '')),
+            }))
+            .filter((item) => item.title || item.description)
         : existing?.pilar_utama || DEFAULT_PILAR_UTAMA;
 
-    // 6. 4 Sorotan Instagram (diambil dari link postingan Instagram)
+    // 6. 4 Sorotan Instagram (diambil dari link postingan atau unggah foto manual)
     const existingIg = Array.isArray(existing?.instagram_highlights)
       ? existing.instagram_highlights
       : DEFAULT_INSTAGRAM_HIGHLIGHTS;
@@ -417,15 +417,20 @@ export async function updateAdminBeranda(req, res, next) {
         const parsedPost = parseInstagramPostUrl(rawPostUrl);
         const normalizedPostUrl = parsedPost ? parsedPost.canonicalUrl : rawPostUrl;
 
-        let fotoUrl = String(item?.foto_url || '').trim();
+        const uploadedIgPhoto = getUploadedUrl(req.files, `ig_photo_${idx}`);
+        let fotoUrl = uploadedIgPhoto || String(item?.foto_url || '').trim();
         let caption = sanitizeString(String(item?.caption || ''));
         const tag = sanitizeString(String(item?.tag || ''));
 
         const postUrlChanged =
           Boolean(normalizedPostUrl) && normalizedPostUrl !== String(prevItem.post_url || '').trim();
 
-        // Jika link postingan valid dan berubah (atau belum punya foto lokal), ambil otomatis
-        if (parsedPost && (postUrlChanged || !fotoUrl)) {
+        if (uploadedIgPhoto) {
+          if (prevItem.foto_url && prevItem.foto_url !== uploadedIgPhoto) {
+            oldFilesToDelete.push(prevItem.foto_url);
+          }
+        } else if (parsedPost && (postUrlChanged || !fotoUrl)) {
+          // Jika tidak ada foto manual baru & link postingan valid, coba ambil otomatis
           const preview = await fetchInstagramPostPreview(normalizedPostUrl);
           if (preview.ok) {
             if (preview.foto_url) {
@@ -438,11 +443,7 @@ export async function updateAdminBeranda(req, res, next) {
               caption = sanitizeString(preview.caption);
             }
           }
-        } else if (
-          prevItem.foto_url &&
-          fotoUrl &&
-          prevItem.foto_url !== fotoUrl
-        ) {
+        } else if (prevItem.foto_url && prevItem.foto_url !== fotoUrl) {
           oldFilesToDelete.push(prevItem.foto_url);
         }
 

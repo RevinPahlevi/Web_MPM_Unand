@@ -1,6 +1,6 @@
 import { Mail, Sparkles } from 'lucide-react';
 import { InstagramIcon, TikTokIcon, YoutubeIcon } from './SocialIcons';
-import bgUnand from '../../pages/public/bgunand.jpg';
+import bgUnand from '../../pages/public/bgunand.webp';
 import { parseKontak, resolveMediaUrl } from '../../utils/berandaParser';
 
 function splitEditorialHeadline(judul) {
@@ -77,10 +77,14 @@ export default function HeroSection({ beranda }) {
 
   return (
     <section className="relative min-h-[90vh] supports-[height:100svh]:min-h-[88svh] sm:supports-[height:100svh]:min-h-[90svh] w-full flex flex-col justify-center overflow-hidden bg-[#071A12] text-white">
-      {/* Latar foto utama (tanpa lazy agar LCP cepat) */}
+      {/* Latar foto utama (tanpa lazy + fetchPriority high agar LCP cepat) */}
       <img
         src={heroBg}
         alt={beranda?.judul || 'MPM KM Universitas Andalas'}
+        width={960}
+        height={654}
+        fetchPriority="high"
+        decoding="async"
         className="absolute inset-0 w-full h-full object-cover object-center scale-105"
       />
 

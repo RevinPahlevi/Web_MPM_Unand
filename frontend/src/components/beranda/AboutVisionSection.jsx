@@ -1,52 +1,64 @@
 import { useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Eye,
   Layers,
   Megaphone,
   Scale,
+  ShieldCheck,
   Sparkles,
   Target,
+  Users,
 } from 'lucide-react';
 import {
   parseMisiItems,
   parseParagraphs,
   resolveMediaUrl,
 } from '../../utils/berandaParser';
-import logoArunika from '../../pages/public/arunikamandala.png';
-import logoMpm from '../../pages/public/logompm.png';
+import logoArunika from '../../pages/public/arunikamandala.webp';
+import logoMpm from '../../pages/public/logompm.webp';
 import SectionHeading from './SectionHeading';
 
-const FOUR_PILLARS = [
+const PILLAR_ICONS = [
+  Scale,
+  Eye,
+  Megaphone,
+  Layers,
+  ShieldCheck,
+  BookOpen,
+  Users,
+  Compass,
+];
+
+const PILLAR_ACCENTS = [
+  'text-[#F5A623] bg-[#F5A623]/12 border-[#F5A623]/25',
+  'text-[#34D399] bg-emerald-500/12 border-emerald-400/25',
+];
+
+const DEFAULT_PILLARS = [
   {
-    icon: Scale,
     title: 'Legislasi',
     description:
       'Merancang, membahas, dan mengesahkan ketetapan serta produk hukum kemahasiswaan KM UNAND.',
-    accent: 'text-[#F5A623] bg-[#F5A623]/12 border-[#F5A623]/25',
   },
   {
-    icon: Eye,
     title: 'Pengawasan',
     description:
       'Melakukan evaluasi objektif dan pengawasan konstruktif atas kinerja lembaga eksekutif kampus.',
-    accent: 'text-[#34D399] bg-emerald-500/12 border-emerald-400/25',
   },
   {
-    icon: Megaphone,
     title: 'Penyaluran Aspirasi',
     description:
       'Menghimpun, mengkaji, dan mengadvokasi suara mahasiswa dari 15 fakultas secara konstitusional.',
-    accent: 'text-[#F5A623] bg-[#F5A623]/12 border-[#F5A623]/25',
   },
   {
-    icon: Layers,
     title: 'Komisi & Biro Aktif',
     description:
       'Didukung alat kelengkapan dewan, komisi bidang strategis, dan biro pendukung yang profesional.',
-    accent: 'text-[#34D399] bg-emerald-500/12 border-emerald-400/25',
   },
 ];
 
@@ -67,16 +79,27 @@ export default function AboutVisionSection({ beranda }) {
   const namaKabinet = beranda?.nama_kabinet || 'Arunika Mandala';
   const periodeAktif = beranda?.periode_aktif || 'Periode 2025/2026';
 
-  const pillars = FOUR_PILLARS.map((defaultPillar, idx) => {
-    const custom = Array.isArray(beranda?.pilar_utama)
-      ? beranda.pilar_utama[idx]
-      : null;
-    return {
-      ...defaultPillar,
-      title: custom?.title?.trim() || defaultPillar.title,
-      description: custom?.description?.trim() || defaultPillar.description,
-    };
-  });
+  const rawPillars = Array.isArray(beranda?.pilar_utama)
+    ? beranda.pilar_utama
+    : DEFAULT_PILLARS;
+
+  const pillars = rawPillars
+    .filter((item) => item?.title?.trim() || item?.description?.trim())
+    .map((item, idx) => ({
+      icon: PILLAR_ICONS[idx % PILLAR_ICONS.length],
+      accent: PILLAR_ACCENTS[idx % PILLAR_ACCENTS.length],
+      title: item?.title?.trim() || `Pilar ${idx + 1}`,
+      description: item?.description?.trim() || '',
+    }));
+
+  const pillarGridClass =
+    pillars.length === 1
+      ? 'grid-cols-1 max-w-md mx-auto'
+      : pillars.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto'
+      : pillars.length === 3
+      ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+      : 'grid-cols-2 lg:grid-cols-4';
 
   const slides = [
     {
@@ -177,7 +200,10 @@ export default function AboutVisionSection({ beranda }) {
                           <img
                             src={slide.logoUrl}
                             alt={slide.logoAlt}
+                            width={256}
+                            height={256}
                             loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-contain drop-shadow-[0_14px_28px_rgba(16,185,129,0.28)]"
                           />
                         </div>
@@ -261,33 +287,35 @@ export default function AboutVisionSection({ beranda }) {
           </div>
         </div>
 
-        {/* Grid 4 Pilar Ringkas */}
-        <div className="mt-10 sm:mt-14 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-          {pillars.map((pillar, idx) => {
-            const Icon = pillar.icon;
-            return (
-              <div
-                key={pillar.title}
-                style={{ transitionDelay: `${idx * 90}ms` }}
-                className="reveal-card group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-4 sm:p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-3 sm:gap-4"
-              >
+        {/* Grid Pilar Utama Lembaga (Dinamis tanpa batas jumlah) */}
+        {pillars.length > 0 && (
+          <div className={`mt-10 sm:mt-14 grid ${pillarGridClass} gap-3 sm:gap-5`}>
+            {pillars.map((pillar, idx) => {
+              const Icon = pillar.icon;
+              return (
                 <div
-                  className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${pillar.accent}`}
+                  key={`${pillar.title}-${idx}`}
+                  style={{ transitionDelay: `${Math.min(idx, 7) * 90}ms` }}
+                  className="reveal-card group rounded-2xl bg-[#0E2B1E]/75 backdrop-blur-md border border-[#1E4D37] p-4 sm:p-6 hover:-translate-y-1.5 hover:border-[#F5A623]/60 hover:shadow-xl hover:shadow-black/30 transition-all duration-300 flex flex-col gap-3 sm:gap-4"
                 >
-                  <Icon className="w-5 h-5" />
+                  <div
+                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${pillar.accent}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-[15px] sm:text-lg font-bold text-white leading-snug group-hover:text-[#F5A623] transition-colors">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                      {pillar.description}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-[15px] sm:text-lg font-bold text-white leading-snug group-hover:text-[#F5A623] transition-colors">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                    {pillar.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Blok Misi & Visi (Split Card Terpadu) */}
         <div className="reveal-card mt-10 sm:mt-14 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 border border-[#1E4D37] shadow-2xl shadow-black/35">

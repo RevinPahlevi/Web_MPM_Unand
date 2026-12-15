@@ -7,7 +7,7 @@
   body {
     margin: 0;
     padding: 0;
-    background-color: #ffffff;
+    background-color: #071A12;
   }
 
   html {
@@ -338,6 +338,17 @@
   width: max-content;
   animation: arunikaMarquee 26s linear infinite;
   will-change: transform;
+}
+
+.proker-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: arunikaMarquee var(--proker-duration, 30s) linear infinite;
+  will-change: transform;
+}
+
+.proker-marquee-track:hover {
+  animation-play-state: paused;
 }
 
 .arunika-marquee-stroke {

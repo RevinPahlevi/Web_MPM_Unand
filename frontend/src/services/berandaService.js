@@ -61,6 +61,13 @@ export async function updateAdminBeranda(payload) {
   if (payload.logoKabinetFile instanceof File) {
     formData.append('logo_kabinet', payload.logoKabinetFile);
   }
+  if (Array.isArray(payload.igPhotoFiles)) {
+    payload.igPhotoFiles.slice(0, 4).forEach((file, idx) => {
+      if (file instanceof File) {
+        formData.append(`ig_photo_${idx}`, file);
+      }
+    });
+  }
 
   const { data } = await api.put('/admin/beranda', formData);
   return data;

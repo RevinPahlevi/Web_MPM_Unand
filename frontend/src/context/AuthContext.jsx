@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   fetchCurrentAdmin,
   loginAdmin,
@@ -8,8 +16,12 @@ import {
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const checkedOnceRef = useRef(false);
+
   const [admin, setAdmin] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isAdminRoute);
 
   const checkSession = useCallback(async () => {
     setLoading(true);
@@ -21,18 +33,25 @@ export function AuthProvider({ children }) {
       setAdmin(null);
       return null;
     } finally {
+      checkedOnceRef.current = true;
       setLoading(false);
     }
   }, []);
 
+  // Hanya periksa sesi admin saat berada di rute /admin agar halaman publik tidak memicu 401 di console
   useEffect(() => {
-    checkSession();
-  }, [checkSession]);
+    if (isAdminRoute && !checkedOnceRef.current) {
+      checkSession();
+    } else if (!isAdminRoute && loading) {
+      setLoading(false);
+    }
+  }, [isAdminRoute, loading, checkSession]);
 
   const login = useCallback(async (credentials) => {
     const response = await loginAdmin(credentials);
     const loggedInAdmin = response?.data?.admin || null;
     setAdmin(loggedInAdmin);
+    checkedOnceRef.current = true;
     return response;
   }, []);
 
@@ -41,6 +60,7 @@ export function AuthProvider({ children }) {
       await logoutAdmin();
     } finally {
       setAdmin(null);
+      checkedOnceRef.current = true;
     }
   }, []);
 

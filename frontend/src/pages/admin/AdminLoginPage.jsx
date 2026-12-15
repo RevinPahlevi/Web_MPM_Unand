@@ -5,8 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useBeranda } from '../../context/BerandaContext';
 import { getErrorMessage } from '../../services/api';
 import { resolveMediaUrl } from '../../utils/berandaParser';
-import bgUnand from '../public/bgunand.jpg';
-import logoArunika from '../public/arunikamandala.png';
+import bgUnand from '../public/bgunand.webp';
+import logoArunika from '../public/arunikamandala.webp';
 
 function FloatingInput({
   id,
