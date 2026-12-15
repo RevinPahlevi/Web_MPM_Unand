@@ -9,8 +9,119 @@ import {
 
 // Komponen tampilan kepengurusan publik (FR-PUB-04, Anggota 2).
 
-export function UnitCover({ unit, className = '', contain = false }) {
+// Cache hasil deteksi area isi gambar (per URL), supaya tiap gambar hanya dianalisis sekali.
+const contentBoxCache = new Map();
+
+/**
+ * Cari kotak area yang benar-benar terisi pada gambar transparan (PNG logo),
+ * dalam pecahan 0..1. Mengembalikan null bila gambar tidak punya pinggiran
+ * transparan yang berarti (mis. foto biasa), sehingga tampilan normal dipakai.
+ */
+function detectContentBox(url) {
+  if (contentBoxCache.has(url)) return contentBoxCache.get(url);
+  const promise = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const max = 160;
+        const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * s));
+        const h = Math.max(1, Math.round(img.naturalHeight * s));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (data[(y * w + x) * 4 + 3] > 24) {
+              if (x < x0) x0 = x;
+              if (x > x1) x1 = x;
+              if (y < y0) y0 = y;
+              if (y > y1) y1 = y;
+            }
+          }
+        }
+        if (x1 < 0) return resolve(null);
+        const box = { x0: x0 / w, y0: y0 / h, x1: (x1 + 1) / w, y1: (y1 + 1) / h };
+        const area = (box.x1 - box.x0) * (box.y1 - box.y0);
+        resolve(area < 0.97 ? { ...box, ratio: img.naturalWidth / img.naturalHeight } : null);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+  contentBoxCache.set(url, promise);
+  return promise;
+}
+
+/** Gambar yang area isinya (tanpa pinggiran transparan) dipusatkan & dipaskan ke wadah persegi. */
+function CenteredContentImage({ src, alt, className = '' }) {
+  const [box, setBox] = useState(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setChecked(false);
+    setBox(null);
+    detectContentBox(src).then((b) => {
+      if (!alive) return;
+      setBox(b);
+      setChecked(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+
+  if (!box) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        className={`w-full h-full object-cover ${checked ? '' : 'opacity-0'} ${className}`}
+      />
+    );
+  }
+
+  // Ukuran gambar relatif terhadap wadah persegi (lebar wadah = 1).
+  // Lebar isi = bw * W, tinggi isi = bh * H (H = W / ratio); skala agar sisi terpanjang isi = 1.
+  const bw = box.x1 - box.x0;
+  const bh = (box.y1 - box.y0) / box.ratio;
+  const k = 1 / Math.max(bw, bh);
+  const width = k; // lebar gambar penuh, relatif wadah
+  const height = k / box.ratio;
+  const left = 0.5 - ((box.x0 + box.x1) / 2) * width;
+  const top = 0.5 - ((box.y0 + box.y1) / 2) * height;
+
+  return (
+    <div className={`relative w-full h-full ${className}`}>
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        className="absolute max-w-none"
+        style={{
+          width: `${width * 100}%`,
+          height: `${height * 100}%`,
+          left: `${left * 100}%`,
+          top: `${top * 100}%`,
+        }}
+      />
+    </div>
+  );
+}
+
+export function UnitCover({ unit, className = '', contain = false, centerContent = false }) {
   const fotoUrl = resolveMediaUrl(unit.foto_url);
+  if (fotoUrl && centerContent) {
+    return <CenteredContentImage src={fotoUrl} alt={`Foto ${unit.nama}`} className={className} />;
+  }
   if (fotoUrl && contain) {
     // Tampilkan foto utuh; ruang kosong diisi versi blur dari foto yang sama.
     return (
@@ -63,6 +174,7 @@ export function UnitCard({ unit, to }) {
         <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden ring-4 ring-[#F5A623]/25 bg-[#071A12] shadow-xl shadow-black/35 shrink-0">
           <UnitCover
             unit={unit}
+            centerContent
             className="group-hover:scale-[1.05] transition-transform duration-500"
           />
         </div>
