@@ -263,7 +263,7 @@ export default function KelolaUndangUndangPage() {
     }
   };
 
-  const applySelectedFile = (selected) => {
+  const applySelectedFile = async (selected) => {
     setFieldErrors((prev) => ({ ...prev, file: '' }));
     if (!selected) return false;
 
@@ -284,9 +284,28 @@ export default function KelolaUndangUndangPage() {
       }));
       return false;
     }
-    setFile(selected);
+    // Salin isi file ke memori sekarang. Di HP (Chrome Android), file yang dipilih
+    // dari WhatsApp/Drive bisa kehilangan izin akses beberapa saat kemudian, sehingga
+    // upload saat "Simpan" gagal sebelum terkirim dan tampil sebagai error jaringan.
+    let pdfFile;
+    try {
+      const bytes = await selected.arrayBuffer();
+      pdfFile = new File([bytes], selected.name, {
+        type: 'application/pdf',
+        lastModified: selected.lastModified,
+      });
+    } catch {
+      setFieldErrors((prev) => ({
+        ...prev,
+        file:
+          'File tidak dapat dibaca. Unduh dulu PDF ke penyimpanan perangkat, lalu pilih ulang dari folder tersebut.',
+      }));
+      return false;
+    }
+
+    setFile(pdfFile);
     // Mode tambah: langsung isi otomatis. Mode ubah: admin memilih lewat tombol.
-    if (!editing) autofillFromPdf(selected);
+    if (!editing) autofillFromPdf(pdfFile);
     return true;
   };
 
@@ -296,8 +315,9 @@ export default function KelolaUndangUndangPage() {
     applySelectedFile(e.dataTransfer?.files?.[0]);
   };
 
-  const handleFileChange = (e) => {
-    if (!applySelectedFile(e.target.files?.[0])) e.target.value = '';
+  const handleFileChange = async (e) => {
+    const input = e.target;
+    if (!(await applySelectedFile(input.files?.[0]))) input.value = '';
   };
 
   const validate = () => {
